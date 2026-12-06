@@ -222,7 +222,7 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
         nowCol.setOrientation(LinearLayout.VERTICAL);
         nowCol.setGravity(Gravity.END);
         nowCol.addView(smallLabel("CLOSEST NOW"));
-        nowCol.addView(bigNumber(closestServing, Color.parseColor("#F9A825")));
+        nowCol.addView(bigNumber(closestServing, Color.parseColor("#F0B09C")));
         row.addView(nowCol);
 
         TextView chevron = new TextView(this);
@@ -378,9 +378,9 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
         row.setPadding(dp(10), dp(10), dp(10), dp(10));
 
         GradientDrawable rowBg = new GradientDrawable();
-        rowBg.setColor(near ? Color.parseColor("#33F9A825") : Color.parseColor("#14FFFFFF"));
+        rowBg.setColor(near ? Color.parseColor("#33E89B84") : Color.parseColor("#14FFFFFF"));
         rowBg.setCornerRadius(dp(14));
-        rowBg.setStroke(dp(1), near ? Color.parseColor("#66F9A825") : Color.parseColor("#14FFFFFF"));
+        rowBg.setStroke(dp(1), near ? Color.parseColor("#66E89B84") : Color.parseColor("#14FFFFFF"));
         row.setBackground(rowBg);
 
         LinearLayout servingBox = new LinearLayout(this);
@@ -421,7 +421,7 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
         else detailText = "Tracking";
         if (!TextUtils.isEmpty(eta)) detailText += " · ETA " + eta;
         detail.setText(detailText);
-        detail.setTextColor(near ? Color.parseColor("#F9A825") : Color.parseColor("#B8FFFFFF"));
+        detail.setTextColor(near ? Color.parseColor("#F0B09C") : Color.parseColor("#B8FFFFFF"));
         detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         detail.setMaxLines(1);
         detail.setEllipsize(TextUtils.TruncateAt.END);

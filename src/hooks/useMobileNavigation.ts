@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 import type { SiteSource } from '../types';
 import { useIsNativeApp } from './useMediaQuery';
 
-export type MobileScreen = 'dashboard' | 'hospitals';
+export type MobileScreen = 'dashboard' | 'hospitals' | 'settings';
 
 type QpHistoryState = {
   qp: 'root' | 'hospital' | 'alerts';
@@ -82,7 +82,7 @@ export function useMobileNavigation({
       return;
     }
 
-    if (mobileScreen === 'hospitals') {
+    if (mobileScreen === 'hospitals' || mobileScreen === 'settings') {
       setMobileScreen('dashboard');
       replaceRootState('dashboard');
       return;
@@ -116,6 +116,19 @@ export function useMobileNavigation({
     setMobileScreen('hospitals');
     setIsAlertsOpen(false);
     replaceRootState('hospitals');
+  }, [enabled, replaceRootState, setIsAlertsOpen, setMobileScreen, setSource]);
+
+  const navigateSettings = useCallback(() => {
+    if (!enabled) {
+      setSource(null);
+      setMobileScreen('settings');
+      setIsAlertsOpen(false);
+      return;
+    }
+    setSource(null);
+    setMobileScreen('settings');
+    setIsAlertsOpen(false);
+    replaceRootState('settings');
   }, [enabled, replaceRootState, setIsAlertsOpen, setMobileScreen, setSource]);
 
   const navigateHospital = useCallback(
@@ -199,6 +212,7 @@ export function useMobileNavigation({
     goBack,
     navigateHome,
     navigateHospitals,
+    navigateSettings,
     navigateHospital,
     openAlerts,
     closeAlerts,

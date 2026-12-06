@@ -30,15 +30,7 @@ import {
   clearTrackingNotification,
 } from '../lib/notifications';
 import { getAlwaysOnNotifications, setAlwaysOnNotifications } from '../lib/alwaysOn';
-import { getAlertIslandEnabled, setAlertIslandEnabled } from '../lib/alertIsland';
 import { isNativeApp } from '../lib/platform';
-import {
-  getAlertIslandStatus,
-  openAccessibilitySettings,
-  openAppSettings,
-  openOverlaySettings,
-  type AlertIslandStatus,
-} from '../lib/nativeTrackingService';
 import { queueService } from '../services/queueService';
 import {
   QUEUE_CATEGORIES,
@@ -58,8 +50,7 @@ interface TrackingHubProps {
   currentSource: SiteSource | null;
   tracking: UserTracking | null;
   onUpdateTracking: (t: UserTracking | null) => void;
-  alertIslandEnabled: boolean;
-  onAlertIslandChange: (enabled: boolean) => void;
+  onOpenSettings?: () => void;
 }
 
 type ScopeTab = TrackingScopeMode;
@@ -70,8 +61,7 @@ export function TrackingHub({
   currentSource,
   tracking,
   onUpdateTracking,
-  alertIslandEnabled,
-  onAlertIslandChange,
+  onOpenSettings,
 }: TrackingHubProps) {
   const [threshold, setThreshold] = useState(() => {
     const saved = localStorage.getItem('mv_queue_notify_threshold');
@@ -90,19 +80,9 @@ export function TrackingHub({
   );
   const [permState, setPermState] = useState(getNotificationState());
   const [alwaysOn, setAlwaysOn] = useState(() => getAlwaysOnNotifications());
-  const [islandOn, setIslandOn] = useState(alertIslandEnabled);
-  const [islandStatus, setIslandStatus] = useState<AlertIslandStatus | null>(null);
 
   const normalized = tracking ? normalizeTracking(tracking) : null;
   const showForm = !normalized || editing;
-
-  const refreshIslandStatus = async () => {
-    if (!isNativeApp()) {
-      setIslandStatus(null);
-      return;
-    }
-    setIslandStatus(await getAlertIslandStatus());
-  };
 
   useEffect(() => {
     if (currentSource) setSelectedSource(currentSource);
@@ -112,8 +92,6 @@ export function TrackingHub({
     if (!isOpen) return;
     refreshNotificationState().then(setPermState);
     setAlwaysOn(tracking?.alwaysOnNotifications ?? getAlwaysOnNotifications());
-    setIslandOn(alertIslandEnabled);
-    void refreshIslandStatus();
     setEditing(false);
     if (tracking) {
       const n = normalizeTracking(tracking);
@@ -128,7 +106,7 @@ export function TrackingHub({
       setScopeMode('all');
       setSelectedQueueIds([]);
     }
-  }, [isOpen, tracking, alertIslandEnabled]);
+  }, [isOpen, tracking]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -196,22 +174,6 @@ export function TrackingHub({
     }
     if (enabled && permState !== 'granted') {
       await enableNotifications();
-    }
-  };
-
-  const toggleAlertIsland = async (enabled: boolean) => {
-    setIslandOn(enabled);
-    setAlertIslandEnabled(enabled);
-    onAlertIslandChange(enabled);
-    if (enabled && isNativeApp()) {
-      const status = await getAlertIslandStatus();
-      setIslandStatus(status);
-      if (status && !status.accessibilityEnabled) {
-        flash(
-          'Turn on QuePulse Alert Island in Android Accessibility settings for the system overlay.',
-          'error'
-        );
-      }
     }
   };
 
@@ -444,43 +406,18 @@ export function TrackingHub({
                     <Vibrate className="w-4 h-4" /> Send test notification
                   </button>
 
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold">Alert island</p>
-                      <p className="text-[10px] text-[var(--muted)]">Top overlay for tracked rooms</p>
-                    </div>
+                  {onOpenSettings && (
                     <button
                       type="button"
-                      role="switch"
-                      aria-checked={islandOn}
-                      onClick={() => void toggleAlertIsland(!islandOn)}
-                      className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${
-                        islandOn ? 'brand-gradient' : 'bg-[var(--border)]'
-                      }`}
-                    >
-                      <span
-                        className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                          islandOn ? 'translate-x-5' : ''
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {isNativeApp() && islandOn && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const ok = await openAccessibilitySettings();
-                        if (!ok) flash('Could not open Accessibility settings.', 'error');
-                        else flash('Enable QuePulse Alert Island, then return here.', 'success');
-                        setTimeout(() => void refreshIslandStatus(), 1200);
+                      onClick={() => {
+                        onClose();
+                        onOpenSettings();
                       }}
-                      className="mt-2 w-full py-2.5 rounded-xl border border-[var(--border)] text-[11px] font-bold"
+                      className="mt-3 w-full py-2.5 rounded-xl border border-[var(--border)] text-[11px] font-bold flex items-center justify-center gap-2"
                       style={{ background: 'var(--surface)' }}
                     >
-                      {islandStatus?.accessibilityEnabled
-                        ? 'Accessibility on · Open settings'
-                        : 'Open Android Accessibility settings'}
+                      <CircleDot className="w-3.5 h-3.5 text-[var(--primary)]" />
+                      Alert Island settings
                     </button>
                   )}
                 </div>
@@ -685,100 +622,26 @@ export function TrackingHub({
                     </p>
                   </div>
 
-                  <div
-                    className="p-4 rounded-2xl border border-[var(--border)] space-y-3"
-                    style={{ background: 'var(--surface)' }}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <CircleDot className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-bold">Alert island</p>
-                          <p className="text-[10px] text-[var(--muted)] leading-relaxed mt-0.5">
-                            In-app island while open. On Android, enable Accessibility so it stays on top when the app is minimized.
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={islandOn}
-                        onClick={() => void toggleAlertIsland(!islandOn)}
-                        className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${
-                          islandOn ? 'brand-gradient' : 'bg-[var(--border)]'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                            islandOn ? 'translate-x-5' : ''
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    {isNativeApp() && islandOn && (
-                      <div className="rounded-xl border border-[var(--border)] p-3 space-y-2" style={{ background: 'var(--surface-elevated)' }}>
-                        <p className="text-[11px] font-bold text-[var(--foreground)]">
-                          Android accessibility
+                  {onOpenSettings && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenSettings();
+                      }}
+                      className="w-full p-4 rounded-2xl border border-[var(--border)] text-left flex items-center gap-3"
+                      style={{ background: 'var(--surface)' }}
+                    >
+                      <CircleDot className="w-4 h-4 text-[var(--primary)] shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold">Alert Island</p>
+                        <p className="text-[10px] text-[var(--muted)] leading-relaxed mt-0.5">
+                          Shows only when the app is minimized. Configure in Settings.
                         </p>
-                        <p className="text-[10px] text-[var(--muted)] leading-relaxed">
-                          {islandStatus?.accessibilityEnabled
-                            ? islandStatus.serviceRunning
-                              ? 'Alert Island service is on — overlay can show above other apps.'
-                              : 'QuePulse is enabled in Accessibility. Open QuePulse once if the island is not visible yet.'
-                            : 'Enable Installed apps → QuePulse Alert Island in Accessibility so the overlay can appear over other apps.'}
-                        </p>
-                        <div className="flex flex-col gap-1.5">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const ok = await openAccessibilitySettings();
-                              if (!ok) flash('Could not open Accessibility settings.', 'error');
-                              else flash('Enable QuePulse Alert Island, then return here.', 'success');
-                              setTimeout(() => void refreshIslandStatus(), 1200);
-                            }}
-                            className="w-full py-2.5 rounded-xl brand-gradient text-white text-[11px] font-bold"
-                          >
-                            Open Accessibility settings
-                          </button>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await openOverlaySettings();
-                                setTimeout(() => void refreshIslandStatus(), 1200);
-                              }}
-                              className="py-2 rounded-xl border border-[var(--border)] text-[10px] font-bold text-[var(--muted)]"
-                              style={{ background: 'var(--surface)' }}
-                            >
-                              Display over apps
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await openAppSettings();
-                                setTimeout(() => void refreshIslandStatus(), 1200);
-                              }}
-                              className="py-2 rounded-xl border border-[var(--border)] text-[10px] font-bold text-[var(--muted)]"
-                              style={{ background: 'var(--surface)' }}
-                            >
-                              App settings
-                            </button>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void refreshIslandStatus()}
-                            className="w-full py-2 text-[10px] font-bold text-[var(--primary)]"
-                          >
-                            Refresh status
-                            {islandStatus
-                              ? ` · A11y ${islandStatus.accessibilityEnabled ? 'on' : 'off'}`
-                              : ''}
-                          </button>
-                        </div>
                       </div>
-                    )}
-                  </div>
+                      <Settings2 className="w-4 h-4 text-[var(--muted)] shrink-0" />
+                    </button>
+                  )}
 
                   {isNativeApp() && (
                     <div

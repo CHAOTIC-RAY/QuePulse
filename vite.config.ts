@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
           name: 'QuePulse - Hospital Queue Tracker',
           short_name: 'QuePulse',
           description: 'Real-time hospital queue tracking with smart alerts for Maldives hospitals.',
-          theme_color: '#7B4397',
+          theme_color: '#4F9A92',
           background_color: '#FFFFFF',
           display: 'standalone',
           orientation: 'portrait-primary',

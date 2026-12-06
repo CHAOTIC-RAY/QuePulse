@@ -6,9 +6,8 @@ import {
   ChevronRight,
   Hash,
   MapPin,
-  Moon,
   Radio,
-  Sun,
+  Settings2,
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { SiteSource, UserTracking, Queue } from '../types';
@@ -23,7 +22,6 @@ import { getServingParts } from '../lib/queueDisplay';
 import { getAlwaysOnNotifications } from '../lib/alwaysOn';
 import { useQueuePolling } from '../hooks/useQueuePolling';
 import { BrandLogo } from './BrandLogo';
-import { useTheme } from '../hooks/useTheme';
 import {
   buildTrackingPayload,
   describeTrackingScope,
@@ -37,6 +35,7 @@ interface MobileDashboardProps {
   onUpdateTracking: (t: UserTracking | null) => void;
   onSelectSite: (site: SiteSource) => void;
   onOpenAlerts: () => void;
+  onOpenSettings?: () => void;
   recentVersion?: number;
 }
 
@@ -45,9 +44,9 @@ export function MobileDashboard({
   onUpdateTracking,
   onSelectSite,
   onOpenAlerts,
+  onOpenSettings,
   recentVersion = 0,
 }: MobileDashboardProps) {
-  const { isDark, toggle } = useTheme();
   const [recent, setRecent] = useState<SiteSource[]>(() => getRecentHospitals());
   const [tokenInput, setTokenInput] = useState('');
   const [alertHospital, setAlertHospital] = useState<SiteSource>('hmh');
@@ -114,14 +113,29 @@ export function MobileDashboard({
     <div className="mobile-dash pb-2">
       <header className="dash-top dash-header flex items-center justify-between gap-3">
         <BrandLogo size="mobile" variant="plain" />
-        <button
-          type="button"
-          onClick={toggle}
-          className="dash-icon-btn"
-          aria-label="Toggle theme"
-        >
-          {isDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenAlerts}
+            className="dash-icon-btn relative"
+            aria-label="Alerts"
+          >
+            <Bell className="w-[18px] h-[18px]" />
+            {tracking && (
+              <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[var(--accent)]" />
+            )}
+          </button>
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="dash-icon-btn"
+              aria-label="Settings"
+            >
+              <Settings2 className="w-[18px] h-[18px]" />
+            </button>
+          )}
+        </div>
       </header>
 
       {featured && (
@@ -227,7 +241,7 @@ export function MobileDashboard({
           <button
             type="button"
             onClick={() => onSelectSite(tracking.source)}
-            className="w-full text-left rounded-2xl dash-card-pad brand-gradient text-white shadow-lg shadow-purple-900/20 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+            className="w-full text-left rounded-2xl dash-card-pad brand-gradient text-white shadow-lg shadow-[0_12px_28px_rgba(79,154,146,0.28)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
           >
             <div className="dash-stack">
               <div className="flex items-center gap-2">

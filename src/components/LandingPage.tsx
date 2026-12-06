@@ -14,6 +14,7 @@ interface LandingPageProps {
   tracking?: UserTracking | null;
   onUpdateTracking?: (t: UserTracking | null) => void;
   onOpenAlerts?: () => void;
+  onOpenSettings?: () => void;
   recentVersion?: number;
 }
 
@@ -23,6 +24,7 @@ export function LandingPage({
   tracking = null,
   onUpdateTracking,
   onOpenAlerts,
+  onOpenSettings,
   recentVersion = 0,
 }: LandingPageProps) {
   const isMobile = useIsMobile();
@@ -42,6 +44,7 @@ export function LandingPage({
           onUpdateTracking={onUpdateTracking ?? (() => {})}
           onSelectSite={onSelectSite}
           onOpenAlerts={onOpenAlerts ?? (() => {})}
+          onOpenSettings={onOpenSettings}
           recentVersion={recentVersion}
         />
       </div>

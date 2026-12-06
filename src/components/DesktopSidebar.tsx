@@ -24,10 +24,7 @@ export function DesktopSidebar() {
         </p>
       </div>
 
-      <div
-        className="rounded-2xl p-5 border border-[var(--border)] mb-5"
-        style={{ background: 'var(--surface-elevated)' }}
-      >
+      <div className="liquid-glass rounded-2xl p-5 mb-5">
         <div className="flex items-center gap-2 mb-3">
           <Smartphone className="w-4 h-4 text-[var(--primary)]" />
           <h2 className="text-sm font-bold">Get the Android app</h2>

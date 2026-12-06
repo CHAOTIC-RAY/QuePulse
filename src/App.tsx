@@ -2,17 +2,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { LandingPage } from './components/LandingPage';
 import { QueueBoard } from './components/QueueBoard';
 import { TrackingHub } from './components/TrackingHub';
-import { AlertIsland } from './components/AlertIsland';
 import { LiveTrackingBanner } from './components/LiveTrackingBanner';
 import { InstallBanner } from './components/InstallBanner';
 import { BottomNav } from './components/BottomNav';
 import { DesktopSidebar } from './components/DesktopSidebar';
 import { AppFooter } from './components/AppFooter';
 import { BrandLogo } from './components/BrandLogo';
+import { SettingsScreen } from './components/SettingsScreen';
 import { SiteSource, UserTracking } from './types';
 import { LIVE_HOSPITAL_IDS } from './data/hospitals';
 import { addRecentHospital } from './lib/recentHospitals';
-import { Moon, Sun, Bell, ArrowLeft } from 'lucide-react';
+import { Moon, Sun, Bell, ArrowLeft, Settings2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { registerServiceWorker, syncTrackingToServiceWorker } from './lib/notifications';
 import { useTrackingAlerts } from './hooks/useTrackingAlerts';
@@ -20,17 +20,17 @@ import { useTheme } from './hooks/useTheme';
 import { useIsMobile } from './hooks/useMediaQuery';
 import { useMobileNavigation } from './hooks/useMobileNavigation';
 import { normalizeTracking } from './lib/trackingScope';
-import { getAlertIslandEnabled } from './lib/alertIsland';
-import { isNativeApp } from './lib/platform';
+import { getAlertIslandEnabled, setAlertIslandEnabled } from './lib/alertIsland';
 
 export default function App() {
   const [source, setSource] = useState<SiteSource | null>(null);
-  const [mobileScreen, setMobileScreen] = useState<'dashboard' | 'hospitals'>('dashboard');
+  const [mobileScreen, setMobileScreen] = useState<'dashboard' | 'hospitals' | 'settings'>(
+    'dashboard'
+  );
   const { isDark, toggle } = useTheme();
   const isMobile = useIsMobile();
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
   const [alertIslandEnabled, setAlertIslandEnabledState] = useState(() => getAlertIslandEnabled());
-  const [appActive, setAppActive] = useState(true);
   const [tracking, setTracking] = useState<UserTracking | null>(() => {
     try {
       const saved = localStorage.getItem('mv_queue_tracking');
@@ -50,6 +50,7 @@ export default function App() {
     navigateHome,
     navigateHospitals,
     navigateHospital,
+    navigateSettings,
     openAlerts,
     closeAlerts,
   } = useMobileNavigation({
@@ -73,7 +74,8 @@ export default function App() {
     registerServiceWorker();
   }, []);
 
-  useTrackingAlerts(tracking, { onAppActiveChange: setAppActive });
+  // Native Alert Island shows only while the app is minimized / backgrounded.
+  useTrackingAlerts(tracking);
 
   useEffect(() => {
     const openFromNative = () => setIsAlertsOpen(true);
@@ -107,37 +109,43 @@ export default function App() {
     syncTrackingToServiceWorker(next);
   };
 
+  const handleAlertIslandChange = (enabled: boolean) => {
+    setAlertIslandEnabled(enabled);
+    setAlertIslandEnabledState(enabled);
+  };
+
+  const openSettings = () => {
+    if (isMobile) {
+      navigateSettings();
+      return;
+    }
+    setSource(null);
+    setMobileScreen('settings');
+    setIsAlertsOpen(false);
+  };
+
   const activeTab = isAlertsOpen
     ? 'alerts'
     : source
       ? 'hospitals'
       : mobileScreen === 'hospitals'
         ? 'hospitals'
-        : 'home';
+        : mobileScreen === 'settings'
+          ? 'settings'
+          : 'home';
 
   return (
-    <div className="min-h-[100dvh] flex flex-col">
-      {tracking && (
-        <AlertIsland
-          tracking={tracking}
-          enabled={alertIslandEnabled}
-          // In-app island while foreground; native accessibility overlay while minimized.
-          hidden={isAlertsOpen || (isNativeApp() && !appActive)}
-          onOpenAlerts={openAlerts}
-        />
-      )}
-
+    <div className="min-h-[100dvh] flex flex-col app-shell">
       <TrackingHub
         isOpen={isAlertsOpen}
         onClose={closeAlerts}
         currentSource={source}
         tracking={tracking}
         onUpdateTracking={updateTracking}
-        alertIslandEnabled={alertIslandEnabled}
-        onAlertIslandChange={setAlertIslandEnabledState}
+        onOpenSettings={openSettings}
       />
 
-      <header className={`sticky top-0 z-50 safe-top glass hidden lg:block`}>
+      <header className="sticky top-0 z-50 safe-top glass hidden lg:block">
         <div className="flex items-center justify-between h-12 lg:h-14 px-4 lg:px-8 w-full">
           {source ? (
             <button
@@ -147,12 +155,17 @@ export default function App() {
               <ArrowLeft className="w-4 h-4" /> Back
             </button>
           ) : (
-            <button onClick={() => setSource(null)}>
+            <button
+              onClick={() => {
+                setSource(null);
+                setMobileScreen('dashboard');
+              }}
+            >
               <BrandLogo size="md" />
             </button>
           )}
 
-          {!source && (
+          {!source && mobileScreen !== 'settings' && (
             <span className="text-sm font-semibold text-[var(--muted)]">
               Select a hospital to view live queues
             </span>
@@ -165,6 +178,15 @@ export default function App() {
               aria-label="Toggle theme"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={openSettings}
+              className={`w-9 h-9 rounded-xl flex items-center justify-center border border-transparent hover:border-[var(--border)] ${
+                mobileScreen === 'settings' && !source ? 'text-[var(--primary)]' : ''
+              }`}
+              aria-label="Settings"
+            >
+              <Settings2 className="w-4 h-4" />
             </button>
             <button
               onClick={() => setIsAlertsOpen(true)}
@@ -188,7 +210,27 @@ export default function App() {
         <main className="flex-1 w-full min-w-0 px-4 lg:px-8 pt-0 lg:pt-3 pb-28 lg:pb-8 max-w-3xl lg:max-w-none mx-auto lg:mx-0">
           <InstallBanner />
           <AnimatePresence mode="wait">
-            {!source ? (
+            {!source && mobileScreen === 'settings' ? (
+              <motion.div
+                key="settings"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="lg:max-w-xl"
+              >
+                <SettingsScreen
+                  tracking={tracking}
+                  alertIslandEnabled={alertIslandEnabled}
+                  onAlertIslandChange={handleAlertIslandChange}
+                  onOpenAlerts={openAlerts}
+                  onAlwaysOnChange={(enabled) => {
+                    if (tracking) {
+                      updateTracking({ ...tracking, alwaysOnNotifications: enabled });
+                    }
+                  }}
+                />
+              </motion.div>
+            ) : !source ? (
               <motion.div
                 key={mobileScreen}
                 initial={{ opacity: 0, y: 8 }}
@@ -199,10 +241,11 @@ export default function App() {
                 {!isMobile && tracking && <LiveTrackingBanner tracking={tracking} />}
                 <LandingPage
                   onSelectSite={selectHospital}
-                  mobileScreen={mobileScreen}
+                  mobileScreen={mobileScreen === 'settings' ? 'dashboard' : mobileScreen}
                   tracking={tracking}
                   onUpdateTracking={updateTracking}
                   onOpenAlerts={openAlerts}
+                  onOpenSettings={openSettings}
                   recentVersion={recentVersion}
                 />
               </motion.div>
@@ -234,6 +277,7 @@ export default function App() {
         onHome={navigateHome}
         onHospitals={navigateHospitals}
         onAlerts={openAlerts}
+        onSettings={openSettings}
       />
     </div>
   );
