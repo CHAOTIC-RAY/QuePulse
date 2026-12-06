@@ -1,5 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { isNativeApp } from './platform';
+import type { AlertIslandPayload } from './islandPayload';
 
 export interface AlertIslandStatus {
   accessibilityEnabled: boolean;
@@ -16,8 +17,9 @@ export interface QueueTrackingPlugin {
   openOverlaySettings(): Promise<void>;
   openAppSettings(): Promise<void>;
   updateAlertIsland(options: {
-    title: string;
-    body: string;
+    payload?: string;
+    title?: string;
+    body?: string;
     visible?: boolean;
   }): Promise<{ accessibilityEnabled: boolean; serviceRunning: boolean }>;
   hideAlertIsland(): Promise<void>;
@@ -92,13 +94,15 @@ export async function openAppSettings(): Promise<boolean> {
 }
 
 export async function updateNativeAlertIsland(
-  title: string,
-  body: string,
+  payload: AlertIslandPayload,
   visible = true
 ): Promise<AlertIslandStatus | null> {
   if (!isNativeApp()) return null;
   try {
-    const result = await QueueTracking.updateAlertIsland({ title, body, visible });
+    const result = await QueueTracking.updateAlertIsland({
+      payload: JSON.stringify(payload),
+      visible,
+    });
     return {
       accessibilityEnabled: result.accessibilityEnabled,
       serviceRunning: result.serviceRunning,

@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, ChevronDown, Hash, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil } from 'lucide-react';
 import type { UserTracking } from '../types';
-import { HOSPITAL_MAP } from '../data/hospitals';
 import { useQueuePolling } from '../hooks/useQueuePolling';
-import { prepareQueuesForDisplay, getWaitEtaText, parseTokenNumber } from '../lib/queueTiming';
-import { extractRoomLabel } from '../lib/queueDisplay';
-import {
-  describeTrackingScope,
-  filterQueuesForTracking,
-  getTrackingKeepIds,
-  normalizeTracking,
-} from '../lib/trackingScope';
+import { prepareQueuesForDisplay } from '../lib/queueTiming';
+import { getTrackingKeepIds, normalizeTracking } from '../lib/trackingScope';
+import { buildAlertIslandPayload } from '../lib/islandPayload';
 
 interface AlertIslandProps {
   tracking: UserTracking;
@@ -25,41 +19,13 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
   const [expanded, setExpanded] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const normalized = useMemo(() => normalizeTracking(tracking), [tracking]);
-  const hospital = HOSPITAL_MAP[normalized.source];
   const keepIds = useMemo(() => getTrackingKeepIds(normalized), [normalized]);
   const { queues: rawQueues } = useQueuePolling(normalized.source, 8_000);
 
-  const scopedRooms = useMemo(() => {
+  const payload = useMemo(() => {
     const { queues } = prepareQueuesForDisplay(rawQueues, { keepIds });
-    const scoped = filterQueuesForTracking(normalized, queues);
-    const target = parseTokenNumber(normalized.myToken);
-
-    return scoped
-      .map((q) => {
-        const current = parseTokenNumber(q.currentNumber);
-        const left =
-          target !== null && current !== null ? Math.max(0, target - current) : null;
-        return {
-          id: q.id,
-          name: q.name,
-          room: extractRoomLabel(q),
-          currentNumber: q.currentNumber,
-          left,
-          eta: getWaitEtaText(q.id, normalized.myToken, q.currentNumber),
-          near:
-            left !== null && left <= Math.max(normalized.notifyThreshold, 0),
-        };
-      })
-      .sort((a, b) => {
-        if (a.left === null && b.left === null) return 0;
-        if (a.left === null) return 1;
-        if (b.left === null) return -1;
-        return a.left - b.left;
-      });
+    return buildAlertIslandPayload(normalized, queues);
   }, [rawQueues, keepIds, normalized]);
-
-  const lead = scopedRooms[0] ?? null;
-  const nearCount = scopedRooms.filter((r) => r.near).length;
 
   useEffect(() => {
     if (hidden) setExpanded(false);
@@ -102,20 +68,26 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
             onClick={() => setExpanded(true)}
             className="alert-island-pill pointer-events-auto"
             aria-expanded={false}
-            aria-label={`Alert island: token ${normalized.myToken}. Tap to see tracked rooms.`}
+            aria-label={`Alert island: your token ${payload.myToken}, closest now ${payload.closestServing}. Tap to expand.`}
           >
-            <span className={`alert-island-live ${nearCount ? 'alert-island-live--hot' : ''}`} aria-hidden />
-            <span className="alert-island-pill-copy">
-              <span className="alert-island-token tabular-nums">{normalized.myToken}</span>
-              <span className="alert-island-meta truncate">
-                {hospital?.shortName ?? normalized.source.toUpperCase()}
-                {lead ? ` · now ${lead.currentNumber}` : ''}
+            <span
+              className={`alert-island-live ${payload.rooms.some((r) => r.near) ? 'alert-island-live--hot' : ''}`}
+              aria-hidden
+            />
+            <span className="alert-island-collapsed-grid">
+              <span className="alert-island-stat">
+                <span className="alert-island-stat-label">You</span>
+                <span className="alert-island-stat-value tabular-nums">{payload.myToken}</span>
+              </span>
+              <span className="alert-island-stat-divider" aria-hidden />
+              <span className="alert-island-stat alert-island-stat--end">
+                <span className="alert-island-stat-label">Closest now</span>
+                <span className="alert-island-stat-value alert-island-stat-value--accent tabular-nums">
+                  {payload.closestServing}
+                </span>
               </span>
             </span>
-            {nearCount > 0 && (
-              <span className="alert-island-badge tabular-nums">{nearCount}</span>
-            )}
-            <ChevronDown className="w-3.5 h-3.5 opacity-55 shrink-0" />
+            <ChevronDown className="w-4 h-4 opacity-55 shrink-0" />
           </motion.button>
         ) : (
           <motion.div
@@ -130,90 +102,62 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
             aria-label="Tracked rooms"
           >
             <div className="alert-island-card-head">
-              <div className="flex items-center gap-2 min-w-0">
-                {hospital?.logo ? (
-                  <img src={hospital.logo} alt="" className="w-8 h-8 rounded-xl object-contain bg-white/10" />
-                ) : (
-                  <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
-                    <Bell className="w-4 h-4 text-white/80" />
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">
-                    Tracking
-                  </p>
-                  <p className="text-sm font-black text-white truncate leading-tight">
-                    {hospital?.shortName ?? normalized.source.toUpperCase()}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">
+                  Tracking · {payload.hospital}
+                </p>
+                <p className="text-sm font-black text-white truncate leading-tight mt-0.5">
+                  Token {payload.myToken}
+                  <span className="text-white/55 font-bold"> · {payload.scope}</span>
+                </p>
               </div>
-              <div className="alert-island-you">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-white/55">You</span>
-                <span className="text-lg font-black tabular-nums text-[var(--accent)] leading-none">
-                  {normalized.myToken}
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center shrink-0"
+                aria-label="Collapse alert island"
+              >
+                <ChevronUp className="w-4 h-4 text-white" />
+              </button>
             </div>
 
-            <p className="text-[11px] text-white/60 mb-3">
-              {describeTrackingScope(normalized)}
-              {lead?.left != null && (
-                <>
-                  {' · '}
-                  <span className={lead.left === 0 ? 'text-emerald-300 font-bold' : 'text-white/80'}>
-                    {lead.left === 0 ? 'Your turn' : `${lead.left} ahead`}
-                  </span>
-                </>
-              )}
-            </p>
-
             <div className="alert-island-rooms" role="list">
-              {scopedRooms.length === 0 ? (
+              {payload.rooms.length === 0 ? (
                 <p className="text-xs text-white/55 py-3 text-center">Waiting for live rooms…</p>
               ) : (
-                scopedRooms.slice(0, 6).map((room) => (
+                payload.rooms.map((room) => (
                   <div
                     key={room.id}
                     role="listitem"
                     className={`alert-island-room-row ${room.near ? 'alert-island-room-row--near' : ''}`}
                   >
-                    <div className="alert-island-room-serving tabular-nums">
-                      {room.currentNumber}
+                    <div className="alert-island-room-serving">
+                      <span className="alert-island-stat-label">Now</span>
+                      <span className="tabular-nums text-base font-black text-white leading-none">
+                        {room.serving}
+                      </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-white truncate">{room.room}</p>
-                      <p className="text-[10px] text-white/50 truncate flex items-center gap-1">
-                        <Hash className="w-3 h-3 shrink-0 opacity-70" />
-                        Your token {normalized.myToken}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
+                      <p className="text-xs font-bold text-white truncate">{room.name}</p>
                       <p
-                        className={`text-[11px] font-bold ${
+                        className={`text-[11px] font-semibold truncate ${
                           room.left === 0
                             ? 'text-emerald-300'
                             : room.near
                               ? 'text-[var(--accent)]'
-                              : 'text-white/70'
+                              : 'text-white/60'
                         }`}
                       >
                         {room.left === null
-                          ? room.eta
+                          ? 'Tracking'
                           : room.left === 0
-                            ? 'Now'
-                            : `${room.left} left`}
+                            ? 'Your turn'
+                            : `${room.left} ahead`}
+                        {room.eta ? ` · ETA ${room.eta}` : ''}
                       </p>
-                      {room.left !== null && room.left > 0 && (
-                        <p className="text-[10px] text-white/45">{room.eta}</p>
-                      )}
                     </div>
                   </div>
                 ))
-              )}
-              {scopedRooms.length > 6 && (
-                <p className="text-[10px] text-white/45 text-center pt-1">
-                  +{scopedRooms.length - 6} more rooms in scope
-                </p>
               )}
             </div>
 

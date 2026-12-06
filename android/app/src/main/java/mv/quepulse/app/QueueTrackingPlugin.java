@@ -106,10 +106,21 @@ public class QueueTrackingPlugin extends Plugin {
 
     @PluginMethod
     public void updateAlertIsland(PluginCall call) {
-        String title = call.getString("title", "QuePulse");
-        String body = call.getString("body", "");
         boolean visible = Boolean.TRUE.equals(call.getBoolean("visible", true));
-        AlertIslandAccessibilityService.publish(getContext(), title, body, visible);
+        String payload = call.getString("payload");
+        if (payload == null || payload.isEmpty()) {
+            // Backward-compatible fallback from older clients.
+            String title = call.getString("title", "QuePulse");
+            String body = call.getString("body", "");
+            JSObject legacy = new JSObject();
+            legacy.put("myToken", title.replace("Token ", "").split(" · ")[0]);
+            legacy.put("closestServing", "—");
+            legacy.put("closestRoom", body);
+            legacy.put("hospital", "QuePulse");
+            legacy.put("rooms", new com.getcapacitor.JSArray());
+            payload = legacy.toString();
+        }
+        AlertIslandAccessibilityService.publish(getContext(), payload, visible);
         JSObject result = new JSObject();
         result.put("accessibilityEnabled", AlertIslandAccessibilityService.isEnabled(getContext()));
         result.put("serviceRunning", AlertIslandAccessibilityService.isRunning());
