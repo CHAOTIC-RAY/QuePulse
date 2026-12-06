@@ -46,19 +46,23 @@ export function InstallBanner() {
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -12 }}
-        className="mb-3 p-3 rounded-xl brand-gradient text-white flex items-center gap-3"
+        className="mb-3 p-3 rounded-2xl liquid-glass flex items-center gap-3"
       >
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-sm">Add to Home Screen</p>
-          <p className="text-[11px] text-white/80 mt-0.5">For background queue alerts</p>
+          <p className="font-bold text-sm text-[var(--foreground)]">Add to Home Screen</p>
+          <p className="text-[11px] text-[var(--muted)] mt-0.5">For background queue alerts</p>
         </div>
         <button
           onClick={install}
-          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white text-[var(--primary)] text-xs font-bold"
+          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bento-primary-btn text-xs"
         >
           <Download className="w-3.5 h-3.5" /> Install
         </button>
-        <button onClick={dismiss} className="p-1 rounded-lg hover:bg-white/10 shrink-0" aria-label="Dismiss">
+        <button
+          onClick={dismiss}
+          className="p-1 rounded-lg text-[var(--muted)] hover:bg-[var(--surface)] shrink-0"
+          aria-label="Dismiss"
+        >
           <X className="w-4 h-4" />
         </button>
       </motion.div>

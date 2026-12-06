@@ -71,7 +71,26 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   if (!('serviceWorker' in navigator)) return null;
   try {
     const { registerSW } = await import('virtual:pwa-register');
-    await registerSW({ immediate: true });
+    await registerSW({
+      immediate: true,
+      onRegisteredSW(_url, registration) {
+        if (!registration) return;
+        void registration.update();
+        // If a waiting worker already exists (stale purple cache), activate it now.
+        if (registration.waiting) {
+          registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              window.location.reload();
+            }
+          });
+        });
+      },
+    });
     return await navigator.serviceWorker.ready;
   } catch {
     return navigator.serviceWorker?.ready ?? null;

@@ -622,7 +622,8 @@
 
 .dash-hero-cta {
   @apply flex items-center justify-center gap-2 w-full min-h-11 rounded-xl text-sm font-bold text-white;
-  background: linear-gradient(135deg, var(--hospital-accent, var(--primary)), #7EB8C9);
+  background: linear-gradient(135deg, #4F9A92 0%, #7EB8C9 100%);
+  box-shadow: 0 8px 20px rgba(79, 154, 146, 0.22);
   margin-top: var(--dash-xs);
 }
 

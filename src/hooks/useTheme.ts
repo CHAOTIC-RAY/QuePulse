@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+const THEME_KEY = 'qp_theme';
+const THEME_MIGRATION_KEY = 'qp_theme_lagoon_v1';
+
 function getSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
@@ -11,17 +14,26 @@ function resolveDark(mode: ThemeMode): boolean {
   return mode === 'dark';
 }
 
+function readInitialMode(): ThemeMode {
+  // One-time migration so returning users see the pastel light shell after the brand refresh.
+  if (!localStorage.getItem(THEME_MIGRATION_KEY)) {
+    localStorage.setItem(THEME_MIGRATION_KEY, '1');
+    localStorage.setItem(THEME_KEY, 'light');
+    return 'light';
+  }
+
+  const saved = localStorage.getItem(THEME_KEY) as ThemeMode | null;
+  return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'light';
+}
+
 export function useTheme() {
-  const [mode, setMode] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('qp_theme') as ThemeMode | null;
-    return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'system';
-  });
+  const [mode, setMode] = useState<ThemeMode>(() => readInitialMode());
 
   const isDark = resolveDark(mode);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('qp_theme', mode);
+    localStorage.setItem(THEME_KEY, mode);
   }, [mode, isDark]);
 
   useEffect(() => {

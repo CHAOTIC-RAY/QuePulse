@@ -9,6 +9,11 @@ declare let self: ServiceWorkerGlobalScope & {
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
+// Activate the Lagoon Mist build immediately so clients leave the old purple shell.
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
 type TrackingPayload = {
   source: string;
   queueId?: string;
@@ -206,6 +211,10 @@ async function applyTracking(next: TrackingPayload | null) {
 
 self.addEventListener('message', (event) => {
   const data = event.data;
+  if (data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+    return;
+  }
   if (data?.type === 'SYNC_TRACKING') {
     event.waitUntil(applyTracking(data.tracking ?? null));
   }

@@ -241,51 +241,47 @@ export function MobileDashboard({
           <button
             type="button"
             onClick={() => onSelectSite(tracking.source)}
-            className="w-full text-left rounded-2xl dash-card-pad brand-gradient text-white shadow-lg shadow-[0_12px_28px_rgba(79,154,146,0.28)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+            className="w-full text-left rounded-[1.5rem] dash-card-pad liquid-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
           >
             <div className="dash-stack">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-                <span className="text-[11px] font-bold uppercase tracking-widest opacity-85">
+                <span className="w-2 h-2 rounded-full bg-[var(--success)] animate-pulse" />
+                <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--primary)]">
                   Tracking now
                 </span>
               </div>
               <div className="flex items-center gap-4">
-                <div className="text-center min-w-[4.5rem] px-3 py-3 rounded-xl bg-white/15 border border-white/20">
-                  <p className="text-[10px] uppercase opacity-75 font-bold leading-relaxed">
+                <div className="text-center min-w-[4.5rem] px-3 py-3 rounded-xl bg-[var(--primary-soft)] border border-[var(--border)]">
+                  <p className="text-[10px] uppercase text-[var(--muted)] font-bold leading-relaxed">
                     Your token
                   </p>
-                  <p className="text-2xl font-black tabular-nums leading-none mt-1">
+                  <p className="text-2xl font-black tabular-nums leading-none mt-1 text-[var(--primary)]">
                     {tracking.myToken}
                   </p>
                 </div>
                 <div className="flex-1 min-w-0 dash-stack-tight">
-                  <p className="font-bold truncate text-base leading-snug">
+                  <p className="font-bold truncate text-base leading-snug text-[var(--foreground)]">
                     {trackingHospital.shortName}
-                    <span className="opacity-75 font-semibold text-sm">
+                    <span className="text-[var(--muted)] font-semibold text-sm">
                       {' '}
                       · {describeTrackingScope(tracking)}
                     </span>
                   </p>
-                  <p className="text-sm opacity-85 leading-relaxed">
+                  <p className="text-sm text-[var(--muted)] leading-relaxed">
                     Now serving{' '}
                     {(() => {
                       const parts = getServingParts(servingQueue);
-                      if (!parts) return <span className="font-black">…</span>;
+                      if (!parts) return <span className="font-black text-[var(--foreground)]">…</span>;
                       return (
                         <span className="dash-stat-value-serving inline-flex">
-                          <span className="dash-stat-token dash-stat-token--inverse text-xl">
-                            {parts.token}
-                          </span>
-                          <span className="dash-stat-room dash-stat-room--inverse">
-                            · {parts.room}
-                          </span>
+                          <span className="dash-stat-token text-xl">{parts.token}</span>
+                          <span className="dash-stat-room">· {parts.room}</span>
                         </span>
                       );
                     })()}
                   </p>
                 </div>
-                <ChevronRight className="w-5 h-5 opacity-75 shrink-0" />
+                <ChevronRight className="w-5 h-5 text-[var(--muted)] shrink-0" />
               </div>
             </div>
           </button>

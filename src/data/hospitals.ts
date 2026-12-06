@@ -15,6 +15,7 @@ export interface HospitalConfig {
   tagline?: string;
 }
 
+/** Pastel accents aligned with Lagoon Mist brand (no neon purple). */
 export const HOSPITALS: HospitalConfig[] = [
   {
     id: 'hmh',
@@ -23,8 +24,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Hulhumalé',
     region: 'greater-malé',
     logo: '/hospitals/hmh.svg',
-    accent: '#0EA5E9',
-    accentMuted: 'rgba(14,165,233,0.15)',
+    accent: '#7EB8D4',
+    accentMuted: 'rgba(126,184,212,0.22)',
     live: true,
     tagline: 'Greater Malé region',
   },
@@ -35,8 +36,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Malé',
     region: 'malé',
     logo: '/hospitals/adk.svg',
-    accent: '#EF4444',
-    accentMuted: 'rgba(239,68,68,0.15)',
+    accent: '#E8959A',
+    accentMuted: 'rgba(232,149,154,0.2)',
     live: true,
   },
   {
@@ -46,8 +47,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Malé',
     region: 'malé',
     logo: '/hospitals/vitalcare.svg',
-    accent: '#14B8A6',
-    accentMuted: 'rgba(20,184,166,0.15)',
+    accent: '#8FD4C8',
+    accentMuted: 'rgba(143,212,200,0.22)',
     live: true,
   },
   {
@@ -57,8 +58,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Malé',
     region: 'malé',
     logo: '/hospitals/igmh.svg',
-    accent: '#8B5CF6',
-    accentMuted: 'rgba(139,92,246,0.15)',
+    accent: '#8BBFBA',
+    accentMuted: 'rgba(139,191,186,0.22)',
     live: true,
   },
   {
@@ -68,8 +69,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Vilimale',
     region: 'greater-malé',
     logo: '/hospitals/vilimale.svg',
-    accent: '#F97316',
-    accentMuted: 'rgba(249,115,22,0.15)',
+    accent: '#E8B896',
+    accentMuted: 'rgba(232,184,150,0.22)',
     live: true,
   },
   {
@@ -79,8 +80,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Malé',
     region: 'malé',
     logo: '/hospitals/dharumavantha.svg',
-    accent: '#22C55E',
-    accentMuted: 'rgba(34,197,94,0.15)',
+    accent: '#8FCFB0',
+    accentMuted: 'rgba(143,207,176,0.22)',
     live: true,
   },
   {
@@ -90,8 +91,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Raa Atoll',
     region: 'north',
     logo: '/hospitals/urh.svg',
-    accent: '#3B82F6',
-    accentMuted: 'rgba(59,130,246,0.15)',
+    accent: '#8BB8E0',
+    accentMuted: 'rgba(139,184,224,0.22)',
     live: true,
     tagline: 'Northern atolls',
   },
@@ -102,8 +103,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Faafu Atoll',
     region: 'atoll',
     logo: '/hospitals/fah.svg',
-    accent: '#06B6D4',
-    accentMuted: 'rgba(6,182,212,0.15)',
+    accent: '#7ECFCF',
+    accentMuted: 'rgba(126,207,207,0.22)',
     live: true,
   },
   {
@@ -113,8 +114,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Sh. Funadhoo',
     region: 'north',
     logo: '/hospitals/shah.svg',
-    accent: '#A855F7',
-    accentMuted: 'rgba(168,85,247,0.15)',
+    accent: '#A8C9B0',
+    accentMuted: 'rgba(168,201,176,0.22)',
     live: true,
     tagline: 'May be intermittent',
   },
@@ -125,8 +126,8 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Thinadhoo, GDh Atoll',
     region: 'south',
     logo: '/hospitals/asmh.svg',
-    accent: '#009899',
-    accentMuted: 'rgba(0,152,153,0.15)',
+    accent: '#7EBDB8',
+    accentMuted: 'rgba(126,189,184,0.22)',
     live: true,
     tagline: 'Southern atolls',
   },
