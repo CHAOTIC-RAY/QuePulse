@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, X } from 'lucide-react';
+import { Bell, ChevronDown, Hash, Pencil } from 'lucide-react';
 import type { UserTracking } from '../types';
 import { HOSPITAL_MAP } from '../data/hospitals';
 import { useQueuePolling } from '../hooks/useQueuePolling';
@@ -16,7 +16,7 @@ import {
 interface AlertIslandProps {
   tracking: UserTracking;
   enabled: boolean;
-  /** Hide while alert settings sheet is open */
+  /** Hide while alert settings sheet is open, or when app is backgrounded (native overlay takes over). */
   hidden?: boolean;
   onOpenAlerts?: () => void;
 }
@@ -46,6 +46,8 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
           currentNumber: q.currentNumber,
           left,
           eta: getWaitEtaText(q.id, normalized.myToken, q.currentNumber),
+          near:
+            left !== null && left <= Math.max(normalized.notifyThreshold, 0),
         };
       })
       .sort((a, b) => {
@@ -57,6 +59,7 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
   }, [rawQueues, keepIds, normalized]);
 
   const lead = scopedRooms[0] ?? null;
+  const nearCount = scopedRooms.filter((r) => r.near).length;
 
   useEffect(() => {
     if (hidden) setExpanded(false);
@@ -84,110 +87,143 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
     <div
       ref={rootRef}
       className="alert-island-root pointer-events-none fixed inset-x-0 top-0 z-[120] flex justify-center px-3"
-      style={{ paddingTop: 'max(0.55rem, env(safe-area-inset-top))' }}
+      style={{ paddingTop: 'max(0.45rem, env(safe-area-inset-top))' }}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false} mode="popLayout">
         {!expanded ? (
           <motion.button
             key="collapsed"
+            layout
             type="button"
-            initial={{ opacity: 0, scale: 0.86, y: -8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: -6 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            initial={{ opacity: 0, scaleX: 0.72, scaleY: 0.85, y: -10 }}
+            animate={{ opacity: 1, scaleX: 1, scaleY: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.88, y: -8 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
             onClick={() => setExpanded(true)}
             className="alert-island-pill pointer-events-auto"
-            aria-label="Expand alert island"
+            aria-expanded={false}
+            aria-label={`Alert island: token ${normalized.myToken}. Tap to see tracked rooms.`}
           >
-            <span className="alert-island-live" aria-hidden />
-            <span className="alert-island-token tabular-nums">{normalized.myToken}</span>
-            <span className="alert-island-sep" aria-hidden />
-            <span className="alert-island-meta truncate">
-              {hospital?.shortName ?? normalized.source.toUpperCase()}
-              {lead ? ` · ${lead.currentNumber}` : ''}
+            <span className={`alert-island-live ${nearCount ? 'alert-island-live--hot' : ''}`} aria-hidden />
+            <span className="alert-island-pill-copy">
+              <span className="alert-island-token tabular-nums">{normalized.myToken}</span>
+              <span className="alert-island-meta truncate">
+                {hospital?.shortName ?? normalized.source.toUpperCase()}
+                {lead ? ` · now ${lead.currentNumber}` : ''}
+              </span>
             </span>
-            <ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />
+            {nearCount > 0 && (
+              <span className="alert-island-badge tabular-nums">{nearCount}</span>
+            )}
+            <ChevronDown className="w-3.5 h-3.5 opacity-55 shrink-0" />
           </motion.button>
         ) : (
           <motion.div
             key="expanded"
-            initial={{ opacity: 0, scale: 0.92, y: -10 }}
+            layout
+            initial={{ opacity: 0, scale: 0.9, y: -12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: -8 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 28 }}
             className="alert-island-card pointer-events-auto"
             role="dialog"
             aria-label="Tracked rooms"
           >
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="alert-island-live" aria-hidden />
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/65">
-                    Alert island
+            <div className="alert-island-card-head">
+              <div className="flex items-center gap-2 min-w-0">
+                {hospital?.logo ? (
+                  <img src={hospital.logo} alt="" className="w-8 h-8 rounded-xl object-contain bg-white/10" />
+                ) : (
+                  <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                    <Bell className="w-4 h-4 text-white/80" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/55">
+                    Tracking
+                  </p>
+                  <p className="text-sm font-black text-white truncate leading-tight">
+                    {hospital?.shortName ?? normalized.source.toUpperCase()}
                   </p>
                 </div>
-                <p className="text-sm font-black text-white truncate">
-                  {hospital?.name ?? normalized.source}
-                </p>
-                <p className="text-[11px] text-white/70 mt-0.5">
-                  Token{' '}
-                  <span className="font-bold text-[var(--accent)] tabular-nums">
-                    {normalized.myToken}
-                  </span>
-                  {' · '}
-                  {describeTrackingScope(normalized)}
-                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0"
-                aria-label="Collapse alert island"
-              >
-                <X className="w-3.5 h-3.5 text-white" />
-              </button>
+              <div className="alert-island-you">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-white/55">You</span>
+                <span className="text-lg font-black tabular-nums text-[var(--accent)] leading-none">
+                  {normalized.myToken}
+                </span>
+              </div>
             </div>
 
-            <div className="alert-island-rooms">
+            <p className="text-[11px] text-white/60 mb-3">
+              {describeTrackingScope(normalized)}
+              {lead?.left != null && (
+                <>
+                  {' · '}
+                  <span className={lead.left === 0 ? 'text-emerald-300 font-bold' : 'text-white/80'}>
+                    {lead.left === 0 ? 'Your turn' : `${lead.left} ahead`}
+                  </span>
+                </>
+              )}
+            </p>
+
+            <div className="alert-island-rooms" role="list">
               {scopedRooms.length === 0 ? (
-                <p className="text-xs text-white/60 py-2">Waiting for live rooms…</p>
+                <p className="text-xs text-white/55 py-3 text-center">Waiting for live rooms…</p>
               ) : (
-                scopedRooms.slice(0, 8).map((room) => (
-                  <div key={room.id} className="alert-island-room-row">
+                scopedRooms.slice(0, 6).map((room) => (
+                  <div
+                    key={room.id}
+                    role="listitem"
+                    className={`alert-island-room-row ${room.near ? 'alert-island-room-row--near' : ''}`}
+                  >
+                    <div className="alert-island-room-serving tabular-nums">
+                      {room.currentNumber}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-white truncate">{room.room}</p>
-                      <p className="text-[10px] text-white/55 truncate">{room.name}</p>
+                      <p className="text-[10px] text-white/50 truncate flex items-center gap-1">
+                        <Hash className="w-3 h-3 shrink-0 opacity-70" />
+                        Your token {normalized.myToken}
+                      </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-black tabular-nums text-white">
-                        {room.currentNumber}
-                      </p>
-                      <p className="text-[10px] text-white/60">
+                      <p
+                        className={`text-[11px] font-bold ${
+                          room.left === 0
+                            ? 'text-emerald-300'
+                            : room.near
+                              ? 'text-[var(--accent)]'
+                              : 'text-white/70'
+                        }`}
+                      >
                         {room.left === null
                           ? room.eta
                           : room.left === 0
-                            ? 'Your turn'
-                            : `${room.left} ahead`}
+                            ? 'Now'
+                            : `${room.left} left`}
                       </p>
+                      {room.left !== null && room.left > 0 && (
+                        <p className="text-[10px] text-white/45">{room.eta}</p>
+                      )}
                     </div>
                   </div>
                 ))
               )}
-              {scopedRooms.length > 8 && (
-                <p className="text-[10px] text-white/50 pt-1">
-                  +{scopedRooms.length - 8} more in scope
+              {scopedRooms.length > 6 && (
+                <p className="text-[10px] text-white/45 text-center pt-1">
+                  +{scopedRooms.length - 6} more rooms in scope
                 </p>
               )}
             </div>
 
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
-                className="flex-1 py-2 rounded-xl bg-white/10 text-white text-[11px] font-bold"
+                className="alert-island-btn alert-island-btn--ghost"
               >
-                Minimize
+                Collapse
               </button>
               {onOpenAlerts && (
                 <button
@@ -196,9 +232,10 @@ export function AlertIsland({ tracking, enabled, hidden, onOpenAlerts }: AlertIs
                     setExpanded(false);
                     onOpenAlerts();
                   }}
-                  className="flex-1 py-2 rounded-xl bg-white text-[#1A1028] text-[11px] font-bold"
+                  className="alert-island-btn alert-island-btn--solid inline-flex items-center justify-center gap-1.5"
                 >
-                  Edit alerts
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit
                 </button>
               )}
             </div>

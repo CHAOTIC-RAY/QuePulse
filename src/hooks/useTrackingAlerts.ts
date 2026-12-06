@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
-import type { UserTracking } from '../types';
+import type { Queue, UserTracking } from '../types';
 import { queueService } from '../services/queueService';
 import {
   updateAlwaysOnNotification,
@@ -14,17 +14,36 @@ import {
 import { isNativeApp } from '../lib/platform';
 import { recordQueueTimestamps } from '../lib/queueTiming';
 import { buildTrackingStatus, findTrackedQueue, getServingKey } from '../lib/trackingStatus';
-import { normalizeTracking, describeTrackingScope } from '../lib/trackingScope';
+import {
+  normalizeTracking,
+  describeTrackingScope,
+  filterQueuesForTracking,
+} from '../lib/trackingScope';
+import { extractRoomLabel } from '../lib/queueDisplay';
 import { getAlertIslandEnabled } from '../lib/alertIsland';
 import { hideNativeAlertIsland, updateNativeAlertIsland } from '../lib/nativeTrackingService';
 
 const POLL_MS = 5_000;
 
+function buildIslandBody(tracking: UserTracking, queues: Queue[]) {
+  const scoped = filterQueuesForTracking(tracking, queues).slice(0, 4);
+  if (!scoped.length) return 'Waiting for live rooms…';
+  return scoped
+    .map((q) => `${extractRoomLabel(q)} · now ${q.currentNumber}`)
+    .join('\n');
+}
+
 /** Poll queues and drive a single notification strategy on native. */
-export function useTrackingAlerts(tracking: UserTracking | null) {
+export function useTrackingAlerts(
+  tracking: UserTracking | null,
+  options?: { onAppActiveChange?: (isActive: boolean) => void }
+) {
   const lastServingRef = useRef<string | null>(null);
   const lastAlertIdRef = useRef<string | null>(null);
   const trackingActiveRef = useRef(false);
+  const appActiveRef = useRef(true);
+  const onAppActiveChangeRef = useRef(options?.onAppActiveChange);
+  onAppActiveChangeRef.current = options?.onAppActiveChange;
 
   useEffect(() => {
     lastServingRef.current = null;
@@ -56,6 +75,30 @@ export function useTrackingAlerts(tracking: UserTracking | null) {
     let mounted = true;
     let intervalId: number | undefined;
 
+    const syncNativeIsland = async (
+      statusTitle: string,
+      statusBody: string,
+      queues: Awaited<ReturnType<typeof queueService.getQueuesForSource>>
+    ) => {
+      if (!getAlertIslandEnabled()) {
+        await hideNativeAlertIsland();
+        return;
+      }
+
+      // System overlay is for minimized / background use.
+      if (appActiveRef.current) {
+        await hideNativeAlertIsland();
+        return;
+      }
+
+      const roomLines = buildIslandBody(normalized, queues);
+      await updateNativeAlertIsland(
+        `Token ${normalized.myToken} · ${describeTrackingScope(normalized)}`,
+        roomLines || statusBody || statusTitle,
+        true
+      );
+    };
+
     const poll = async () => {
       try {
         const queues = await queueService.getQueuesForSource(normalized.source);
@@ -69,8 +112,6 @@ export function useTrackingAlerts(tracking: UserTracking | null) {
         const servingKey = getServingKey(queue);
         const alwaysOn = !!normalized.alwaysOnNotifications;
 
-        // Keep a foreground service alive whenever tracking is active so
-        // backgrounded WebView polling can continue on Android.
         if (alwaysOn) {
           await updateAlwaysOnNotification(status.title, status.body);
         } else {
@@ -80,15 +121,7 @@ export function useTrackingAlerts(tracking: UserTracking | null) {
           );
         }
 
-        if (getAlertIslandEnabled()) {
-          await updateNativeAlertIsland(
-            `Token ${normalized.myToken} · ${describeTrackingScope(normalized)}`,
-            status.body,
-            true
-          );
-        } else {
-          await hideNativeAlertIsland();
-        }
+        await syncNativeIsland(status.title, status.body, queues);
 
         const hit = checkTrackingAlert(normalized, queues, lastAlertIdRef.current);
         if (hit) {
@@ -99,8 +132,6 @@ export function useTrackingAlerts(tracking: UserTracking | null) {
           });
         } else if (!alwaysOn) {
           if (lastServingRef.current !== null && lastServingRef.current !== servingKey) {
-            // Fallback pulse when serving changes inside scope but threshold not hit yet
-            // (only if within a generous window of 15 numbers).
             const tokensLeft = status.tokensLeft;
             if (tokensLeft !== null && tokensLeft <= Math.max(normalized.notifyThreshold, 3)) {
               await showServingChangeAlert(status.title, status.body);
@@ -128,16 +159,20 @@ export function useTrackingAlerts(tracking: UserTracking | null) {
 
     startPolling();
     const listener = App.addListener('appStateChange', ({ isActive }) => {
-      // Keep polling while tracking — FGS keeps the process eligible.
+      appActiveRef.current = isActive;
+      onAppActiveChangeRef.current?.(isActive);
       if (isActive || trackingActiveRef.current) startPolling();
       else stopPolling();
+      // Force island visibility update immediately on minimize/restore.
+      void poll();
     });
 
     return () => {
       mounted = false;
       stopPolling();
       listener.then((handle) => handle.remove());
-      void hideNativeAlertIsland();
+      // Keep published prefs so the accessibility overlay can stay up after unmount;
+      // only hide when tracking is cleared (handled above).
     };
   }, [tracking]);
 }

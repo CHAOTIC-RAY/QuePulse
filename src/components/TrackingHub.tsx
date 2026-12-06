@@ -695,7 +695,7 @@ export function TrackingHub({
                         <div>
                           <p className="text-sm font-bold">Alert island</p>
                           <p className="text-[10px] text-[var(--muted)] leading-relaxed mt-0.5">
-                            iOS-style overlay at the top. Tap to see tracked rooms and your token.
+                            In-app island while open. On Android, enable Accessibility so it stays on top when the app is minimized.
                           </p>
                         </div>
                       </div>

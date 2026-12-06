@@ -18,11 +18,10 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 /**
- * Optional Accessibility Service that hosts a compact Alert Island overlay
- * above other apps while queue tracking is active.
+ * Accessibility Service that hosts a compact Alert Island overlay
+ * above other apps while queue tracking is active and the app is minimized.
  */
 public class AlertIslandAccessibilityService extends AccessibilityService {
     public static final String PREFS = "quepulse_alert_island";
@@ -36,6 +35,7 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
     private View islandView;
     private TextView titleView;
     private TextView bodyView;
+    private View liveDot;
     private boolean attached;
 
     public static boolean isEnabled(Context context) {
@@ -80,12 +80,11 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         ensureView();
         applyState();
-        Toast.makeText(this, "QuePulse Alert Island ready", Toast.LENGTH_SHORT).show();
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // No event processing required — service exists to host the overlay.
+        // Overlay host only.
     }
 
     @Override
@@ -123,8 +122,17 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
             bodyView.setVisibility(TextUtils.isEmpty(body) ? View.GONE : View.VISIBLE);
         }
         if (!attached && islandView != null && windowManager != null) {
-            windowManager.addView(islandView, buildParams());
-            attached = true;
+            try {
+                windowManager.addView(islandView, buildParams());
+                attached = true;
+            } catch (Exception ignored) {
+                attached = false;
+            }
+        } else if (attached && islandView != null && windowManager != null) {
+            try {
+                windowManager.updateViewLayout(islandView, buildParams());
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -132,39 +140,66 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
         if (islandView != null) return;
 
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(14), dp(10), dp(14), dp(10));
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setPadding(dp(12), dp(9), dp(14), dp(9));
+
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#0B0B0F"));
+        bg.setColor(Color.parseColor("#F20B0B0F"));
         bg.setCornerRadius(dp(22));
         bg.setStroke(dp(1), Color.parseColor("#22FFFFFF"));
         root.setBackground(bg);
-        root.setElevation(dp(10));
+        root.setElevation(dp(12));
+
+        liveDot = new View(this);
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(Color.parseColor("#34D399"));
+        liveDot.setBackground(dot);
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dotLp.rightMargin = dp(10);
+        root.addView(liveDot, dotLp);
+
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            1f
+        ));
 
         titleView = new TextView(this);
         titleView.setTextColor(Color.WHITE);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleView.setMaxLines(1);
-        root.addView(titleView);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        copy.addView(titleView);
 
         bodyView = new TextView(this);
-        bodyView.setTextColor(Color.parseColor("#B3FFFFFF"));
+        bodyView.setTextColor(Color.parseColor("#B8FFFFFF"));
         bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        bodyView.setMaxLines(2);
+        bodyView.setMaxLines(3);
+        bodyView.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         );
         bodyLp.topMargin = dp(2);
-        root.addView(bodyView, bodyLp);
+        copy.addView(bodyView, bodyLp);
+
+        root.addView(copy);
 
         root.setOnClickListener(v -> {
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (launch == null) {
                 launch = new Intent(this, MainActivity.class);
             }
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            launch.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+            );
             launch.putExtra("openAlerts", true);
             startActivity(launch);
         });
@@ -187,7 +222,8 @@ public class AlertIslandAccessibilityService extends AccessibilityService {
             PixelFormat.TRANSLUCENT
         );
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = dp(10);
+        params.y = dp(12);
+        params.width = WindowManager.LayoutParams.WRAP_CONTENT;
         return params;
     }
 

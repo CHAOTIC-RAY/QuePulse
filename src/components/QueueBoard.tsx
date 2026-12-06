@@ -1,5 +1,19 @@
-import { useState, useEffect } from 'react';
-import { Loader2, Bell, BellOff, Search, ChevronRight, History, X, RefreshCw, AlertTriangle, ArrowLeft, Clock, Zap } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  Bell,
+  BellOff,
+  Search,
+  ChevronRight,
+  History,
+  X,
+  RefreshCw,
+  AlertTriangle,
+  ArrowLeft,
+  Clock,
+  Zap,
+  CheckSquare,
+  Square,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { SiteSource, Queue, UserTracking } from '../types';
 import { HOSPITAL_MAP } from '../data/hospitals';
@@ -24,6 +38,8 @@ import {
   queueMatchesTrackingScope,
 } from '../lib/trackingScope';
 import { findTrackedQueue } from '../lib/trackingStatus';
+
+const LONG_PRESS_MS = 420;
 
 interface QueueBoardProps {
   source: SiteSource;
@@ -52,12 +68,25 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
       return {};
     }
   });
+  const [multiSelectIds, setMultiSelectIds] = useState<string[]>([]);
+  const [multiToken, setMultiToken] = useState('');
+  const longPressTimer = useRef<number | null>(null);
+  const longPressTriggered = useRef(false);
+  const multiSelectMode = multiSelectIds.length > 0;
 
   useEffect(() => {
     setCategory('All');
     setSearchTerm('');
     setSelectedQueueId(null);
+    setMultiSelectIds([]);
+    setMultiToken('');
   }, [source]);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     const keepIds =
@@ -113,6 +142,50 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
   const clearTracking = () => {
     onUpdateTracking(null);
     syncTrackingToServiceWorker(null);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimer.current) {
+      window.clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const toggleMultiSelect = (queueId: string) => {
+    setMultiSelectIds((prev) =>
+      prev.includes(queueId) ? prev.filter((id) => id !== queueId) : [...prev, queueId]
+    );
+  };
+
+  const startMultiSelect = (queueId: string) => {
+    longPressTriggered.current = true;
+    setSelectedQueueId(null);
+    setSetupTrackMode(false);
+    setMultiSelectIds((prev) => (prev.includes(queueId) ? prev : [...prev, queueId]));
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(18);
+    }
+  };
+
+  const handleSaveMultiTracking = async () => {
+    if (!multiToken.trim() || multiSelectIds.length === 0) return;
+    const perm = await requestNotificationPermission();
+    if (perm !== 'granted') {
+      console.warn('Notification permission not granted:', perm);
+    }
+    const next = buildTrackingPayload({
+      source,
+      myToken: multiToken.trim(),
+      notifyThreshold: setupThreshold,
+      alwaysOnNotifications: getAlwaysOnNotifications(),
+      scopeMode: 'rooms',
+      queueIds: multiSelectIds,
+    });
+    onUpdateTracking(next);
+    syncTrackingToServiceWorker(next);
+    localStorage.setItem('mv_queue_notify_threshold', setupThreshold.toString());
+    setMultiSelectIds([]);
+    setMultiToken('');
   };
 
   const filteredQueues = queues.filter((q) => {
@@ -227,6 +300,11 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
             onSelect={setCategory}
           />
         )}
+        <p className="text-[10px] text-[var(--muted)] px-1">
+          {multiSelectMode
+            ? 'Tap rooms to add or remove them from tracking.'
+            : 'Tip: long-press a room to select several rooms at once.'}
+        </p>
       </div>
 
       {filteredQueues.length === 0 ? (
@@ -246,6 +324,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
               <div className="space-y-2">
                 {items.map((queue, i) => {
                   const isTracked = isQueueTracked(queue);
+                  const isMultiSelected = multiSelectIds.includes(queue.id);
                   const roomEta = getRoomEtaText(queue.id);
                   return (
                     <motion.button
@@ -254,21 +333,58 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: i * 0.02 }}
                       type="button"
+                      onPointerDown={() => {
+                        longPressTriggered.current = false;
+                        clearLongPress();
+                        longPressTimer.current = window.setTimeout(() => {
+                          startMultiSelect(queue.id);
+                        }, LONG_PRESS_MS);
+                      }}
+                      onPointerUp={clearLongPress}
+                      onPointerLeave={clearLongPress}
+                      onPointerCancel={clearLongPress}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        startMultiSelect(queue.id);
+                      }}
                       onClick={() => {
+                        if (longPressTriggered.current) {
+                          longPressTriggered.current = false;
+                          return;
+                        }
+                        if (multiSelectMode) {
+                          toggleMultiSelect(queue.id);
+                          return;
+                        }
                         setSelectedQueueId(queue.id);
                         setSetupTrackMode(false);
                         setSetupToken('');
                       }}
-                      className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all active:scale-[0.98] border ${
-                        isTracked
-                          ? 'queue-row-tracked border-transparent'
-                          : 'border-[var(--border)]'
+                      className={`w-full flex items-center gap-3 p-3 rounded-2xl text-left transition-all active:scale-[0.98] border select-none ${
+                        isMultiSelected
+                          ? 'queue-row-selected border-[var(--primary)]/40'
+                          : isTracked
+                            ? 'queue-row-tracked border-transparent'
+                            : 'border-[var(--border)]'
                       }`}
-                      style={isTracked ? undefined : { background: 'var(--surface-elevated)' }}
+                      style={
+                        isMultiSelected || isTracked
+                          ? undefined
+                          : { background: 'var(--surface-elevated)' }
+                      }
                     >
+                      {multiSelectMode && (
+                        <span className="shrink-0">
+                          {isMultiSelected ? (
+                            <CheckSquare className="w-5 h-5 text-[var(--primary)]" />
+                          ) : (
+                            <Square className="w-5 h-5 text-[var(--muted)]" />
+                          )}
+                        </span>
+                      )}
                       <div
                         className={`min-w-[3.5rem] px-2 py-2 rounded-xl text-center font-black text-lg tabular-nums ${
-                          isTracked ? 'bg-white/20 text-white' : 'queue-token-pill'
+                          isTracked && !isMultiSelected ? 'bg-white/20 text-white' : 'queue-token-pill'
                         }`}
                       >
                         {queue.currentNumber}
@@ -283,19 +399,20 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                             </span>
                           )}
                         </div>
-                        <p className={`text-[10px] truncate ${isTracked ? 'opacity-80' : 'text-[var(--muted)]'}`}>
+                        <p className={`text-[10px] truncate ${isTracked && !isMultiSelected ? 'opacity-80' : 'text-[var(--muted)]'}`}>
                           {queue.counterInfo}
                         </p>
-                        <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${isTracked ? 'opacity-75' : 'text-[var(--primary)]'}`}>
+                        <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${isTracked && !isMultiSelected ? 'opacity-75' : 'text-[var(--primary)]'}`}>
                           <Clock className="w-3 h-3 shrink-0" />
                           {roomEta}
                         </p>
                       </div>
-                      {isTracked ? (
-                        <Bell className="w-4 h-4 shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-[var(--muted)] shrink-0" />
-                      )}
+                      {!multiSelectMode &&
+                        (isTracked ? (
+                          <Bell className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-[var(--muted)] shrink-0" />
+                        ))}
                     </motion.button>
                   );
                 })}
@@ -306,7 +423,60 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
       )}
 
       <AnimatePresence>
-        {normalizedTracking && activeTrackedQueue && (
+        {multiSelectMode && (
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 40 }}
+            className="queue-multi-bar"
+          >
+            <div
+              className="rounded-2xl border border-[var(--border)] p-3 shadow-xl space-y-2.5"
+              style={{ background: 'var(--surface-elevated)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold">
+                  {multiSelectIds.length} room{multiSelectIds.length === 1 ? '' : 's'} selected
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMultiSelectIds([]);
+                    setMultiToken('');
+                  }}
+                  className="text-[10px] font-bold text-red-500"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p className="text-[10px] text-[var(--muted)]">
+                Long-press a room to multi-select. Tap more rooms, then enter your token.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={multiToken}
+                  onChange={(e) => setMultiToken(e.target.value)}
+                  placeholder="Your token #"
+                  className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-[var(--border)] bg-transparent font-bold text-sm tabular-nums"
+                />
+                <button
+                  type="button"
+                  disabled={!multiToken.trim() || multiSelectIds.length === 0}
+                  onClick={() => void handleSaveMultiTracking()}
+                  className="px-4 py-2.5 rounded-xl brand-gradient text-white text-xs font-bold disabled:opacity-40"
+                >
+                  Track
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {!multiSelectMode && normalizedTracking && activeTrackedQueue && (
           <motion.div
             initial={{ opacity: 0, y: 80 }}
             animate={{ opacity: 1, y: 0 }}
@@ -350,7 +520,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
       </AnimatePresence>
 
       <AnimatePresence>
-        {activeSelectedQueue && (
+        {!multiSelectMode && activeSelectedQueue && (
           <>
             <motion.div
               initial={{ opacity: 0 }}

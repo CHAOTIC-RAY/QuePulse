@@ -21,6 +21,7 @@ import { useIsMobile } from './hooks/useMediaQuery';
 import { useMobileNavigation } from './hooks/useMobileNavigation';
 import { normalizeTracking } from './lib/trackingScope';
 import { getAlertIslandEnabled } from './lib/alertIsland';
+import { isNativeApp } from './lib/platform';
 
 export default function App() {
   const [source, setSource] = useState<SiteSource | null>(null);
@@ -29,6 +30,7 @@ export default function App() {
   const isMobile = useIsMobile();
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
   const [alertIslandEnabled, setAlertIslandEnabledState] = useState(() => getAlertIslandEnabled());
+  const [appActive, setAppActive] = useState(true);
   const [tracking, setTracking] = useState<UserTracking | null>(() => {
     try {
       const saved = localStorage.getItem('mv_queue_tracking');
@@ -71,7 +73,7 @@ export default function App() {
     registerServiceWorker();
   }, []);
 
-  useTrackingAlerts(tracking);
+  useTrackingAlerts(tracking, { onAppActiveChange: setAppActive });
 
   useEffect(() => {
     const openFromNative = () => setIsAlertsOpen(true);
@@ -119,7 +121,8 @@ export default function App() {
         <AlertIsland
           tracking={tracking}
           enabled={alertIslandEnabled}
-          hidden={isAlertsOpen}
+          // In-app island while foreground; native accessibility overlay while minimized.
+          hidden={isAlertsOpen || (isNativeApp() && !appActive)}
           onOpenAlerts={openAlerts}
         />
       )}
