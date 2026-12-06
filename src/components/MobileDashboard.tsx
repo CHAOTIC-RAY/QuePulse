@@ -22,6 +22,7 @@ import { getServingParts } from '../lib/queueDisplay';
 import { getAlwaysOnNotifications } from '../lib/alwaysOn';
 import { useQueuePolling } from '../hooks/useQueuePolling';
 import { BrandLogo } from './BrandLogo';
+import { HospitalLogo } from './HospitalLogo';
 import {
   buildTrackingPayload,
   describeTrackingScope,
@@ -168,13 +169,7 @@ export function MobileDashboard({
             <div className="dash-hero-glow" />
             <div className="relative z-10 dash-stack-loose">
               <div className="flex items-start gap-4">
-                <div className="hospital-logo-wrap shrink-0">
-                  <img
-                    src={featured.logo}
-                    alt=""
-                    className="w-14 h-14 rounded-2xl object-contain"
-                  />
-                </div>
+                <HospitalLogo hospital={featured} slot="wide" size="lg" />
                 <div className="flex-1 min-w-0 dash-stack-tight">
                   <div className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" />
@@ -391,14 +386,7 @@ export function MobileDashboard({
                 } as CSSProperties
               }
             >
-              <div className="hospital-logo-wrap shrink-0">
-                <img
-                  src={hospital.logo}
-                  alt=""
-                  className="w-11 h-11 rounded-xl object-contain"
-                  loading="lazy"
-                />
-              </div>
+              <HospitalLogo hospital={hospital} slot="mark" size="sm" />
               <div className="flex-1 min-w-0 dash-stack-tight">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <MapPin className="w-3 h-3 text-[var(--muted)] shrink-0" />

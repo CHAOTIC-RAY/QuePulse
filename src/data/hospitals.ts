@@ -8,11 +8,27 @@ export interface HospitalConfig {
   shortName: string;
   location: string;
   region: HospitalRegion;
+  /** Preferred asset for small square slots (mark when available). */
   logo: string;
+  /** Full wordmark for wider headers / featured cards. */
+  logoWide?: string;
+  /** Light/white wordmark for dark surfaces when available. */
+  logoDark?: string;
   accent: string;
   accentMuted: string;
   live: boolean;
   tagline?: string;
+}
+
+export type HospitalLogoSlot = 'mark' | 'wide';
+
+/** Resolve mark vs wordmark for a UI slot. */
+export function hospitalLogoSrc(
+  hospital: HospitalConfig,
+  slot: HospitalLogoSlot = 'mark'
+): string {
+  if (slot === 'wide') return hospital.logoWide ?? hospital.logo;
+  return hospital.logo;
 }
 
 /** Pastel accents aligned with Lagoon Mist brand (no neon purple). */
@@ -35,7 +51,9 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'ADK',
     location: 'Malé',
     region: 'malé',
-    logo: '/hospitals/adk.svg',
+    logo: '/hospitals/adk-mark.svg',
+    logoWide: '/hospitals/adk.svg',
+    logoDark: '/hospitals/adk-logo-white.svg',
     accent: '#E8959A',
     accentMuted: 'rgba(232,149,154,0.2)',
     live: true,
@@ -46,7 +64,8 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'VitalCare',
     location: 'Malé',
     region: 'malé',
-    logo: '/hospitals/vitalcare.svg',
+    logo: '/hospitals/vitalcare-mark.png',
+    logoWide: '/hospitals/vitalcare.png',
     accent: '#8FD4C8',
     accentMuted: 'rgba(143,212,200,0.22)',
     live: true,
@@ -57,7 +76,10 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'IGMH',
     location: 'Malé',
     region: 'malé',
-    logo: '/hospitals/igmh.svg',
+    // Prefer full wordmark even in squares so IGMH is not confused with the shared diamond.
+    logo: '/hospitals/igmh.png',
+    logoWide: '/hospitals/igmh.png',
+    logoDark: '/hospitals/igmh-wordmark-light.svg',
     accent: '#8BBFBA',
     accentMuted: 'rgba(139,191,186,0.22)',
     live: true,
@@ -79,7 +101,8 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'Dharumavantha',
     location: 'Malé',
     region: 'malé',
-    logo: '/hospitals/dharumavantha.svg',
+    logo: '/hospitals/dharumavantha.png',
+    logoWide: '/hospitals/dharumavantha.png',
     accent: '#8FCFB0',
     accentMuted: 'rgba(143,207,176,0.22)',
     live: true,
@@ -90,7 +113,7 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'URH',
     location: 'Raa Atoll',
     region: 'north',
-    logo: '/hospitals/urh.svg',
+    logo: '/hospitals/urh.png',
     accent: '#8BB8E0',
     accentMuted: 'rgba(139,184,224,0.22)',
     live: true,
@@ -102,7 +125,7 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'FAH',
     location: 'Faafu Atoll',
     region: 'atoll',
-    logo: '/hospitals/fah.svg',
+    logo: '/hospitals/fah.png',
     accent: '#7ECFCF',
     accentMuted: 'rgba(126,207,207,0.22)',
     live: true,
@@ -113,7 +136,7 @@ export const HOSPITALS: HospitalConfig[] = [
     shortName: 'Sh. Hospital',
     location: 'Sh. Funadhoo',
     region: 'north',
-    logo: '/hospitals/shah.svg',
+    logo: '/hospitals/shah.jpg',
     accent: '#A8C9B0',
     accentMuted: 'rgba(168,201,176,0.22)',
     live: true,
@@ -126,6 +149,7 @@ export const HOSPITALS: HospitalConfig[] = [
     location: 'Thinadhoo, GDh Atoll',
     region: 'south',
     logo: '/hospitals/asmh.svg',
+    logoWide: '/hospitals/asmh-horizontal.svg',
     accent: '#7EBDB8',
     accentMuted: 'rgba(126,189,184,0.22)',
     live: true,

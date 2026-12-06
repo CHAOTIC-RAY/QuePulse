@@ -17,6 +17,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { SiteSource, Queue, UserTracking } from '../types';
 import { HOSPITAL_MAP } from '../data/hospitals';
+import { HospitalLogo } from './HospitalLogo';
 import { CategoryChips } from './CategoryChips';
 import { getQueueCategory, sortCategories, QueueCategory } from '../lib/categories';
 import {
@@ -251,7 +252,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
         className="flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <img src={hospital.logo} alt="" className="w-12 h-12 rounded-2xl shrink-0" />
+          <HospitalLogo hospital={hospital} slot="wide" size="md" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
               <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />

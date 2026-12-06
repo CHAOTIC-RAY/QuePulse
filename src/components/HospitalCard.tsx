@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { ChevronRight, MapPin, Radio } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { HospitalConfig } from '../data/hospitals';
+import { HospitalLogo } from './HospitalLogo';
 
 interface HospitalCardProps {
   hospital: HospitalConfig;
@@ -22,9 +23,7 @@ export function HospitalCard({ hospital, index, onSelect }: HospitalCardProps) {
     >
       <div className="hospital-card-glow" />
       <div className="flex items-center gap-3.5 relative z-10">
-        <div className="hospital-logo-wrap">
-          <img src={hospital.logo} alt="" className="w-11 h-11 rounded-2xl" loading="lazy" />
-        </div>
+        <HospitalLogo hospital={hospital} slot="mark" size="sm" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-0.5">
             <MapPin className="w-3 h-3 text-[var(--muted)]" />

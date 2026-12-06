@@ -1,3 +1,13 @@
+/**
+ * Official hospital logos now live in public/hospitals/ (see SOURCES.md).
+ * This script intentionally does NOT overwrite those files.
+ *
+ * Run with --force-badges only if you need temporary letter badges for a
+ * hospital that has no official mark yet (writes <id>-badge.svg only).
+ */
+import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { join } from 'path';
+
 function hospitalBadge(short, color, bg = '#ffffff') {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
   <rect width="96" height="96" rx="24" fill="${bg}"/>
@@ -6,24 +16,40 @@ function hospitalBadge(short, color, bg = '#ffffff') {
 </svg>`;
 }
 
-import { writeFileSync, mkdirSync } from 'fs';
-import { join } from 'path';
-
 const dir = join(process.cwd(), 'public/hospitals');
 mkdirSync(dir, { recursive: true });
 
 const hospitals = [
-  ['hmh', 'HMH', '#0EA5E9'],
-  ['adk', 'ADK', '#EF4444'],
-  ['vitalcare', 'VC', '#14B8A6'],
-  ['igmh', 'IGMH', '#8B5CF6'],
-  ['vilimale', 'VMH', '#F97316'],
-  ['dharumavantha', 'DMH', '#22C55E'],
-  ['urh', 'URH', '#3B82F6'],
-  ['fah', 'FAH', '#06B6D4'],
-  ['shah', 'ShAH', '#A855F7'],
+  ['hmh', 'HMH', '#7EB8D4'],
+  ['adk', 'ADK', '#E8959A'],
+  ['vitalcare', 'VC', '#8FD4C8'],
+  ['igmh', 'IGMH', '#8BBFBA'],
+  ['vilimale', 'VMH', '#E8B896'],
+  ['dharumavantha', 'DMH', '#8FCFB0'],
+  ['urh', 'URH', '#8BB8E0'],
+  ['fah', 'FAH', '#7ECFCF'],
+  ['shah', 'ShAH', '#A8C9B0'],
+  ['asmh', 'ASMH', '#7EBDB8'],
 ];
 
+const forceBadges = process.argv.includes('--force-badges');
+
+if (!forceBadges) {
+  console.log(
+    'Skipping badge generation. Official logos in public/hospitals/ are protected.\n' +
+      'Pass --force-badges to write <id>-badge.svg sidecars only (never overwrites primary files).'
+  );
+  process.exit(0);
+}
+
 for (const [id, short, color] of hospitals) {
-  writeFileSync(join(dir, `${id}.svg`), hospitalBadge(short, color));
+  const badgePath = join(dir, `${id}-badge.svg`);
+  writeFileSync(badgePath, hospitalBadge(short, color));
+  console.log('Wrote', badgePath);
+  for (const ext of ['svg', 'png', 'jpg', 'jpeg', 'webp']) {
+    const primary = join(dir, `${id}.${ext}`);
+    if (existsSync(primary)) {
+      console.log(`  (left official ${id}.${ext} untouched)`);
+    }
+  }
 }

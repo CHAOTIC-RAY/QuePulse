@@ -320,6 +320,55 @@
   background: linear-gradient(135deg, var(--hospital-accent, var(--primary)), transparent 70%);
 }
 
+.hospital-logo-tile {
+  @apply relative shrink-0 overflow-hidden inline-flex items-center justify-center;
+  border-radius: 1rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+:root.dark .hospital-logo-tile {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.hospital-logo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.2rem;
+  display: block;
+}
+
+.hospital-logo-tile--xs {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.35rem;
+}
+
+.hospital-logo-tile--xs img {
+  padding: 0.05rem;
+}
+
+.hospital-logo-tile--sm {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.9rem;
+}
+
+.hospital-logo-tile--md {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+}
+
+.hospital-logo-tile--lg {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1.1rem;
+}
+
 .live-chip {
   @apply inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full;
   color: #2F8A68;

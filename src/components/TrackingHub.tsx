@@ -43,6 +43,7 @@ import {
   normalizeTracking,
   type TrackingCategory,
 } from '../lib/trackingScope';
+import { HospitalLogo } from './HospitalLogo';
 
 interface TrackingHubProps {
   isOpen: boolean;
@@ -449,7 +450,7 @@ export function TrackingHub({
                             <span className="region-chip-bg absolute inset-0 rounded-full" />
                           )}
                           <span className="relative z-10 flex items-center gap-1.5">
-                            <img src={h.logo} alt="" className="w-4 h-4 rounded" />
+                            <HospitalLogo hospital={h} slot="mark" size="xs" />
                             {h.shortName}
                           </span>
                         </button>
