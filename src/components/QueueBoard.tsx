@@ -16,6 +16,14 @@ import {
 } from '../lib/notifications';
 import { getAlwaysOnNotifications } from '../lib/alwaysOn';
 import { useQueuePolling } from '../hooks/useQueuePolling';
+import {
+  buildTrackingPayload,
+  describeTrackingScope,
+  getTrackingKeepIds,
+  normalizeTracking,
+  queueMatchesTrackingScope,
+} from '../lib/trackingScope';
+import { findTrackedQueue } from '../lib/trackingStatus';
 
 interface QueueBoardProps {
   source: SiteSource;
@@ -53,7 +61,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
 
   useEffect(() => {
     const keepIds =
-      tracking?.source === source && tracking.queueId ? [tracking.queueId] : undefined;
+      tracking?.source === source ? getTrackingKeepIds(tracking) : undefined;
     const { queues: enriched, historyMap: history } = prepareQueuesForDisplay(rawQueues, {
       keepIds,
     });
@@ -61,7 +69,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
     setQueues(enriched);
 
     if (tracking && tracking.source === source) {
-      syncTrackingToServiceWorker(tracking);
+      syncTrackingToServiceWorker(normalizeTracking(tracking));
     }
   }, [rawQueues, tracking, source]);
 
@@ -69,15 +77,31 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
     if (!setupToken || !activeSelectedQueue) return;
     const perm = await requestNotificationPermission();
     if (perm !== 'granted') {
-      alert('Please allow notifications to receive queue alerts.');
+      // Soft-fail: still save tracking; Alerts tab can re-request permission.
+      console.warn('Notification permission not granted:', perm);
     }
-    const next: UserTracking = {
+
+    // If already tracking rooms in this hospital, add this room to the multi-select.
+    let queueIds = [activeSelectedQueue.id];
+    if (
+      tracking &&
+      tracking.source === source &&
+      normalizeTracking(tracking).scopeMode === 'rooms' &&
+      tracking.myToken === setupToken
+    ) {
+      const existing = new Set(getTrackingKeepIds(tracking) ?? []);
+      existing.add(activeSelectedQueue.id);
+      queueIds = Array.from(existing);
+    }
+
+    const next = buildTrackingPayload({
       source,
-      queueId: activeSelectedQueue.id,
       myToken: setupToken,
       notifyThreshold: setupThreshold,
       alwaysOnNotifications: getAlwaysOnNotifications(),
-    };
+      scopeMode: 'rooms',
+      queueIds,
+    });
     onUpdateTracking(next);
     syncTrackingToServiceWorker(next);
     localStorage.setItem('mv_queue_notify_threshold', setupThreshold.toString());
@@ -115,10 +139,16 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
     }))
     .filter((g) => g.items.length > 0);
 
-  const activeTrackedQueue = queues.find((q) => q.id === tracking?.queueId);
+  const normalizedTracking =
+    tracking && tracking.source === source ? normalizeTracking(tracking) : null;
+  const activeTrackedQueue = normalizedTracking
+    ? findTrackedQueue(normalizedTracking, queues)
+    : null;
   const activeSelectedQueue = selectedQueueId
     ? queues.find((q) => q.id === selectedQueueId) ?? null
     : null;
+  const isQueueTracked = (queue: Queue) =>
+    !!normalizedTracking && queueMatchesTrackingScope(normalizedTracking, queue, source);
 
   if (loading && queues.length === 0) {
     return (
@@ -215,7 +245,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
               </h3>
               <div className="space-y-2">
                 {items.map((queue, i) => {
-                  const isTracked = tracking?.queueId === queue.id;
+                  const isTracked = isQueueTracked(queue);
                   const roomEta = getRoomEtaText(queue.id);
                   return (
                     <motion.button
@@ -276,7 +306,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
       )}
 
       <AnimatePresence>
-        {tracking && activeTrackedQueue && tracking.source === source && (
+        {normalizedTracking && activeTrackedQueue && (
           <motion.div
             initial={{ opacity: 0, y: 80 }}
             animate={{ opacity: 1, y: 0 }}
@@ -286,20 +316,22 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
             <div className="brand-gradient text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3">
               <div className="text-center px-2">
                 <p className="text-[9px] uppercase opacity-70 font-bold">You</p>
-                <p className="text-xl font-black tabular-nums">{tracking.myToken}</p>
+                <p className="text-xl font-black tabular-nums">{normalizedTracking.myToken}</p>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] uppercase opacity-70 font-bold">Tracking</p>
+                <p className="text-[10px] uppercase opacity-70 font-bold">
+                  Tracking · {describeTrackingScope(normalizedTracking)}
+                </p>
                 <p className="font-bold text-sm truncate">{activeTrackedQueue.name}</p>
                 <p className="text-xs">
                   Now: <span className="font-black tabular-nums">{activeTrackedQueue.currentNumber}</span>
-                  {tracking.myToken && (
+                  {normalizedTracking.myToken && (
                     <span className="opacity-80">
                       {' '}
                       · ETA{' '}
                       {getWaitEtaText(
                         activeTrackedQueue.id,
-                        tracking.myToken,
+                        normalizedTracking.myToken,
                         activeTrackedQueue.currentNumber
                       )}
                     </span>
@@ -369,14 +401,16 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                 </div>
               </div>
 
-              {tracking?.queueId === activeSelectedQueue.id && tracking.myToken && (
+              {normalizedTracking &&
+                isQueueTracked(activeSelectedQueue) &&
+                normalizedTracking.myToken && (
                 <div className="mb-5 p-3 rounded-xl border border-[var(--border)] flex items-center gap-2" style={{ background: 'var(--surface)' }}>
                   <Clock className="w-4 h-4 text-[var(--primary)] shrink-0" />
                   <p className="text-sm">
                     <span className="font-bold">Your wait: </span>
                     {getWaitEtaText(
                       activeSelectedQueue.id,
-                      tracking.myToken,
+                      normalizedTracking.myToken,
                       activeSelectedQueue.currentNumber
                     )}
                   </p>
@@ -395,7 +429,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                 </div>
               </div>
 
-              {tracking?.queueId === activeSelectedQueue.id ? (
+              {normalizedTracking && isQueueTracked(activeSelectedQueue) ? (
                 <button
                   onClick={() => {
                     clearTracking();

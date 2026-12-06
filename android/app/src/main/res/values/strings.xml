@@ -6,4 +6,6 @@
     <string name="custom_url_scheme">mv.quepulse.app</string>
     <string name="about_credits">Created from Passion by chaos.studio</string>
     <string name="about_contact">chaos.studio.mv@gmail.com · +960 9401011</string>
+    <string name="accessibility_service_label">QuePulse Alert Island</string>
+    <string name="accessibility_service_description">Shows a compact Alert Island overlay with your tracked hospital rooms and token while you use other apps. QuePulse only uses this to draw the island — it does not read your screen content.</string>
 </resources>

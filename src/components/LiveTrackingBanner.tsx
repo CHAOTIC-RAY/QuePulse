@@ -4,6 +4,8 @@ import { Clock, Activity, Users } from 'lucide-react';
 import { UserTracking } from '../types';
 import { prepareQueuesForDisplay, getWaitEtaText } from '../lib/queueTiming';
 import { useQueuePolling } from '../hooks/useQueuePolling';
+import { describeTrackingScope, getTrackingKeepIds, normalizeTracking } from '../lib/trackingScope';
+import { findTrackedQueue } from '../lib/trackingStatus';
 
 interface LiveTrackingBannerProps {
   tracking: UserTracking;
@@ -11,35 +13,28 @@ interface LiveTrackingBannerProps {
 
 export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
   const { queues: rawQueues, loading } = useQueuePolling(tracking.source, 8_000);
+  const normalized = useMemo(() => normalizeTracking(tracking), [tracking]);
 
   const { queue, patientsLeft, etaText } = useMemo(() => {
-    const keepIds = tracking.queueId ? [tracking.queueId] : undefined;
+    const keepIds = getTrackingKeepIds(normalized);
     const { queues } = prepareQueuesForDisplay(rawQueues, { keepIds });
-
-    let matchedQueue = queues.find((q) => q.id === tracking.queueId);
-    if (!matchedQueue && tracking.isGlobal) {
-      matchedQueue = queues.find((q) => {
-        const current = parseInt(q.currentNumber.replace(/\D/g, ''), 10);
-        const target = parseInt(tracking.myToken.replace(/\D/g, ''), 10);
-        return !Number.isNaN(current) && !Number.isNaN(target) && current > 0;
-      });
-    }
+    const matchedQueue = findTrackedQueue(normalized, queues);
 
     if (!matchedQueue) {
       return { queue: null, patientsLeft: null as number | null, etaText: 'Calculating...' };
     }
 
     const current = parseInt(matchedQueue.currentNumber.replace(/\D/g, ''), 10);
-    const target = parseInt(tracking.myToken.replace(/\D/g, ''), 10);
+    const target = parseInt(normalized.myToken.replace(/\D/g, ''), 10);
     const left =
       !Number.isNaN(current) && !Number.isNaN(target) ? Math.max(target - current, 0) : null;
 
     return {
       queue: matchedQueue,
       patientsLeft: left,
-      etaText: getWaitEtaText(matchedQueue.id, tracking.myToken, matchedQueue.currentNumber),
+      etaText: getWaitEtaText(matchedQueue.id, normalized.myToken, matchedQueue.currentNumber),
     };
-  }, [rawQueues, tracking]);
+  }, [rawQueues, normalized]);
 
   if (loading && !queue) {
     return (
@@ -61,19 +56,20 @@ export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
       transition={{ type: "spring", bounce: 0.4 }}
       className="brand-gradient text-white rounded-3xl p-6 md:p-8 mb-8 shadow-2xl relative overflow-hidden group"
     >
-      {/* Decorative bg */}
       <div className="absolute -right-10 -top-10 w-40 h-40 bg-[var(--accent)]/20 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-1000 pulse-ring" />
       
       <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-5">
            <div className="min-w-[4.5rem] px-3 h-16 bg-white/20 rounded-2xl flex flex-col items-center justify-center border border-white/20 flex-shrink-0 shadow-inner">
              <span className="text-[10px] font-black uppercase tracking-widest opacity-70">Token</span>
-             <span className="text-2xl font-black">{tracking.myToken}</span>
+             <span className="text-2xl font-black">{normalized.myToken}</span>
            </div>
            <div>
              <div className="flex items-center gap-2 mb-1">
                <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300">Live Status • {tracking.source.toUpperCase()}</span>
+               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
+                 Live · {normalized.source.toUpperCase()} · {describeTrackingScope(normalized)}
+               </span>
              </div>
              <h3 className="text-2xl md:text-3xl font-black uppercase tracking-tighter leading-none mb-1">{queue.name}</h3>
              <p className="text-xs font-bold uppercase tracking-widest opacity-80">
@@ -98,7 +94,7 @@ export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
                <p className="text-[9px] font-black uppercase tracking-widest text-indigo-200 opacity-80">Left in line</p>
                <p className="text-lg font-black leading-none">{patientsLeft ?? '--'} <span className="text-xs opacity-70">people</span></p>
              </div>
-          </div>
+           </div>
           
           <div className="flex items-center gap-3 bg-black/20 p-3 rounded-2xl flex-1 md:flex-none backdrop-blur-sm">
              <Clock className="w-5 h-5 text-emerald-300" />

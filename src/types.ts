@@ -27,13 +27,29 @@ export type SiteSource =
   | 'shah'
   | 'asmh';
 
+/** How narrowly alerts are scoped within the selected hospital. */
+export type TrackingScopeMode = 'all' | 'rooms' | 'category';
+
 export interface UserTracking {
   source: SiteSource;
-  queueId?: string; // Optional for global tracking
-  isGlobal?: boolean;
   myToken: string;
   notifyThreshold: number;
-  roomNumber?: string; // Optional room number for tracking
+  /**
+   * Alert scope within the hospital:
+   * - `all` — whole hospital (legacy `isGlobal`)
+   * - `rooms` — one or more specific rooms (`queueIds`)
+   * - `category` — every room in a category (e.g. OPD)
+   */
+  scopeMode?: TrackingScopeMode;
+  /** Selected room ids when `scopeMode === 'rooms'`. */
+  queueIds?: string[];
+  /** Room category when `scopeMode === 'category'`. */
+  category?: 'Rooms' | 'OPD' | 'Emergency' | 'Diagnostics' | 'Registration' | 'Services';
+  /** @deprecated Prefer `queueIds` — kept for older saved state / single-room UX. */
+  queueId?: string;
+  /** @deprecated Prefer `scopeMode: 'all'`. */
+  isGlobal?: boolean;
+  roomNumber?: string;
   /** Keep live tracking notification + background polling when app is closed (Android) */
   alwaysOnNotifications?: boolean;
 }

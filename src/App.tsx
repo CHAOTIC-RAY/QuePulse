@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { LandingPage } from './components/LandingPage';
 import { QueueBoard } from './components/QueueBoard';
 import { TrackingHub } from './components/TrackingHub';
+import { AlertIsland } from './components/AlertIsland';
 import { LiveTrackingBanner } from './components/LiveTrackingBanner';
 import { InstallBanner } from './components/InstallBanner';
 import { BottomNav } from './components/BottomNav';
@@ -18,6 +19,9 @@ import { useTrackingAlerts } from './hooks/useTrackingAlerts';
 import { useTheme } from './hooks/useTheme';
 import { useIsMobile } from './hooks/useMediaQuery';
 import { useMobileNavigation } from './hooks/useMobileNavigation';
+import { normalizeTracking } from './lib/trackingScope';
+import { getAlertIslandEnabled } from './lib/alertIsland';
+import { isNativeApp } from './lib/platform';
 
 export default function App() {
   const [source, setSource] = useState<SiteSource | null>(null);
@@ -25,6 +29,7 @@ export default function App() {
   const { isDark, toggle } = useTheme();
   const isMobile = useIsMobile();
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+  const [alertIslandEnabled, setAlertIslandEnabledState] = useState(() => getAlertIslandEnabled());
   const [tracking, setTracking] = useState<UserTracking | null>(() => {
     try {
       const saved = localStorage.getItem('mv_queue_tracking');
@@ -33,7 +38,7 @@ export default function App() {
       if (parsed.alwaysOnNotifications === undefined) {
         parsed.alwaysOnNotifications = localStorage.getItem('mv_queue_always_on') === 'true';
       }
-      return parsed;
+      return normalizeTracking(parsed);
     } catch {
       return null;
     }
@@ -70,6 +75,12 @@ export default function App() {
   useTrackingAlerts(tracking);
 
   useEffect(() => {
+    const openFromNative = () => setIsAlertsOpen(true);
+    window.addEventListener('quepulse-open-alerts', openFromNative);
+    return () => window.removeEventListener('quepulse-open-alerts', openFromNative);
+  }, []);
+
+  useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const hospitalParam = urlParams.get('hospital');
     if (hospitalParam && LIVE_HOSPITAL_IDS.includes(hospitalParam as SiteSource)) {
@@ -88,10 +99,11 @@ export default function App() {
   }, [source]);
 
   const updateTracking = (newTracking: UserTracking | null) => {
-    setTracking(newTracking);
-    if (!newTracking) localStorage.removeItem('mv_queue_tracking');
-    else localStorage.setItem('mv_queue_tracking', JSON.stringify(newTracking));
-    syncTrackingToServiceWorker(newTracking);
+    const next = newTracking ? normalizeTracking(newTracking) : null;
+    setTracking(next);
+    if (!next) localStorage.removeItem('mv_queue_tracking');
+    else localStorage.setItem('mv_queue_tracking', JSON.stringify(next));
+    syncTrackingToServiceWorker(next);
   };
 
   const activeTab = isAlertsOpen
@@ -104,12 +116,23 @@ export default function App() {
 
   return (
     <div className="min-h-[100dvh] flex flex-col">
+      {tracking && (
+        <AlertIsland
+          tracking={tracking}
+          enabled={alertIslandEnabled}
+          hidden={isAlertsOpen}
+          onOpenAlerts={openAlerts}
+        />
+      )}
+
       <TrackingHub
         isOpen={isAlertsOpen}
         onClose={closeAlerts}
         currentSource={source}
         tracking={tracking}
         onUpdateTracking={updateTracking}
+        alertIslandEnabled={alertIslandEnabled}
+        onAlertIslandChange={setAlertIslandEnabledState}
       />
 
       <header className={`sticky top-0 z-50 safe-top glass hidden lg:block`}>

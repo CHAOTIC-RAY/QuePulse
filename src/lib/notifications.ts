@@ -4,6 +4,7 @@ import { apiUrl } from './apiBase';
 import { isNativeApp } from './platform';
 import { extractRoomLabel } from './queueDisplay';
 import { buildAlertBody } from './trackingStatus';
+import { normalizeTracking, queueMatchesTrackingScope } from './trackingScope';
 import {
   startBackgroundTracking,
   stopBackgroundTracking,
@@ -118,8 +119,8 @@ async function showNativeAlert(
   return true;
 }
 
-/** Single ongoing notification via foreground service (always-on mode only). */
-export async function updateAlwaysOnNotification(title: string, body: string): Promise<void> {
+/** Keep/update the Android foreground service so tracking can continue while backgrounded. */
+export async function ensureBackgroundWatching(title: string, body: string): Promise<void> {
   if (!isNativeApp()) return;
 
   const state = await refreshNotificationState();
@@ -131,6 +132,11 @@ export async function updateAlwaysOnNotification(title: string, body: string): P
   } else {
     await updateBackgroundTracking(title, body);
   }
+}
+
+/** Single ongoing notification via foreground service (always-on mode). */
+export async function updateAlwaysOnNotification(title: string, body: string): Promise<void> {
+  await ensureBackgroundWatching(title, body);
 }
 
 /** One-shot alert when the tracked room's serving number changes (always-on off). */
@@ -264,10 +270,32 @@ export async function testNotification(): Promise<{ ok: boolean; message: string
 }
 
 export function syncTrackingToServiceWorker(tracking: UserTracking | null) {
-  if (isNativeApp() || !navigator.serviceWorker?.controller) return;
-  navigator.serviceWorker.controller.postMessage({
+  if (isNativeApp() || !('serviceWorker' in navigator)) return;
+
+  const payload = {
     type: 'SYNC_TRACKING',
-    tracking,
+    tracking: tracking ? normalizeTracking(tracking) : null,
+  };
+
+  const post = (sw: ServiceWorker | null | undefined) => {
+    if (!sw) return false;
+    sw.postMessage(payload);
+    return true;
+  };
+
+  if (post(navigator.serviceWorker.controller)) return;
+
+  // SW may not control this tab yet (first visit / waiting activation).
+  void navigator.serviceWorker.ready.then((reg) => {
+    if (!post(navigator.serviceWorker.controller) && !post(reg.active)) {
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => {
+          post(navigator.serviceWorker.controller);
+        },
+        { once: true }
+      );
+    }
   });
 }
 
@@ -283,36 +311,40 @@ export function checkTrackingAlert(
   queues: Queue[],
   lastAlertId: string | null
 ): { shouldAlert: boolean; alertId: string; title: string; body: string; queueName?: string } | null {
-  const target = parseTokenNumber(tracking.myToken);
+  const n = normalizeTracking(tracking);
+  const target = parseTokenNumber(n.myToken);
   if (target === null) return null;
 
+  const scopeKey =
+    n.scopeMode === 'category'
+      ? `cat:${n.category}`
+      : n.scopeMode === 'rooms'
+        ? `rooms:${(n.queueIds ?? []).join(',')}`
+        : 'all';
+
   const evaluate = (q: Queue) => {
+    if (!queueMatchesTrackingScope(n, q)) return null;
     const current = parseTokenNumber(q.currentNumber);
     if (current === null) return null;
     const diff = target - current;
-    if (diff < 0 || diff > tracking.notifyThreshold) return null;
-    const alertId = `${tracking.isGlobal ? 'global' : tracking.queueId}-${q.id}-${q.currentNumber}`;
+    if (diff < 0 || diff > n.notifyThreshold) return null;
+    const alertId = `${scopeKey}-${q.id}-${q.currentNumber}`;
     if (alertId === lastAlertId) return null;
+    const multiRoom = n.scopeMode !== 'rooms' || (n.queueIds?.length ?? 0) !== 1;
     return {
       shouldAlert: true,
       alertId,
-      title: tracking.isGlobal ? `Token near — ${extractRoomLabel(q)}` : 'Your turn is near!',
-      body: buildAlertBody(tracking, q),
+      title: multiRoom ? `Token near — ${extractRoomLabel(q)}` : 'Your turn is near!',
+      body: buildAlertBody(n, q),
       queueName: q.name,
     };
   };
 
-  if (tracking.isGlobal) {
-    for (const q of queues) {
-      const hit = evaluate(q);
-      if (hit) return hit;
-    }
-    return null;
+  for (const q of queues) {
+    const hit = evaluate(q);
+    if (hit) return hit;
   }
-
-  const matched = queues.find((q) => q.id === tracking.queueId);
-  if (!matched) return null;
-  return evaluate(matched);
+  return null;
 }
 
 const HOSPITAL_API_PATHS: Record<SiteSource, string> = {

@@ -1,6 +1,7 @@
 import type { Queue, UserTracking } from '../types';
 import { extractRoomLabel } from './queueDisplay';
 import { getWaitEtaText, parseTokenNumber } from './queueTiming';
+import { filterQueuesForTracking, normalizeTracking } from './trackingScope';
 
 export type TrackingStatus = {
   title: string;
@@ -12,17 +13,20 @@ export type TrackingStatus = {
 };
 
 export function findTrackedQueue(tracking: UserTracking, queues: Queue[]): Queue | null {
-  if (!tracking.isGlobal && tracking.queueId) {
-    return queues.find((q) => q.id === tracking.queueId) ?? null;
+  const n = normalizeTracking(tracking);
+  const scoped = filterQueuesForTracking(n, queues);
+
+  if (n.scopeMode === 'rooms' && n.queueIds?.length === 1) {
+    return scoped.find((q) => q.id === n.queueIds![0]) ?? null;
   }
 
-  const target = parseTokenNumber(tracking.myToken);
-  if (target === null) return queues[0] ?? null;
+  const target = parseTokenNumber(n.myToken);
+  if (target === null) return scoped[0] ?? null;
 
   let best: Queue | null = null;
   let bestDiff = Infinity;
 
-  for (const q of queues) {
+  for (const q of scoped) {
     const current = parseTokenNumber(q.currentNumber);
     if (current === null) continue;
     const diff = target - current;
@@ -32,18 +36,19 @@ export function findTrackedQueue(tracking: UserTracking, queues: Queue[]): Queue
     }
   }
 
-  return best ?? queues[0] ?? null;
+  return best ?? scoped[0] ?? null;
 }
 
 export function buildTrackingStatus(tracking: UserTracking, queue: Queue): TrackingStatus {
-  const target = parseTokenNumber(tracking.myToken);
+  const n = normalizeTracking(tracking);
+  const target = parseTokenNumber(n.myToken);
   const current = parseTokenNumber(queue.currentNumber);
   const tokensLeft =
     target !== null && current !== null ? Math.max(0, target - current) : null;
-  const eta = getWaitEtaText(queue.id, tracking.myToken, queue.currentNumber);
+  const eta = getWaitEtaText(queue.id, n.myToken, queue.currentNumber);
   const room = extractRoomLabel(queue);
 
-  const title = `QuePulse · Token ${tracking.myToken}`;
+  const title = `QuePulse · Token ${n.myToken}`;
   let body: string;
 
   if (tokensLeft === 0) {

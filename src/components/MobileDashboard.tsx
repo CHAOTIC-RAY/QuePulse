@@ -24,6 +24,13 @@ import { getAlwaysOnNotifications } from '../lib/alwaysOn';
 import { useQueuePolling } from '../hooks/useQueuePolling';
 import { BrandLogo } from './BrandLogo';
 import { useTheme } from '../hooks/useTheme';
+import {
+  buildTrackingPayload,
+  describeTrackingScope,
+  getTrackingKeepIds,
+  normalizeTracking,
+} from '../lib/trackingScope';
+import { findTrackedQueue } from '../lib/trackingStatus';
 
 interface MobileDashboardProps {
   tracking: UserTracking | null;
@@ -57,8 +64,8 @@ export function MobileDashboard({
   const featured = HOSPITAL_MAP[featuredId];
 
   const trackingKeepIds = useMemo(
-    () => (tracking?.queueId ? [tracking.queueId] : undefined),
-    [tracking?.queueId]
+    () => getTrackingKeepIds(tracking),
+    [tracking]
   );
 
   const { queues: trackingQueues } = useQueuePolling(tracking?.source ?? null);
@@ -66,11 +73,9 @@ export function MobileDashboard({
 
   const servingQueue = useMemo(() => {
     if (!tracking) return null;
+    const n = normalizeTracking(tracking);
     const { queues } = prepareQueuesForDisplay(trackingQueues, { keepIds: trackingKeepIds });
-    if (tracking.queueId) {
-      return queues.find((q) => q.id === tracking.queueId) ?? null;
-    }
-    return queues[0] ?? null;
+    return findTrackedQueue(n, queues);
   }, [tracking, trackingQueues, trackingKeepIds]);
 
   const { featuredQueue, featuredEta } = useMemo(() => {
@@ -90,13 +95,13 @@ export function MobileDashboard({
   const startQuickTrack = async () => {
     if (!tokenInput.trim()) return;
     await requestNotificationPermission();
-    const next: UserTracking = {
+    const next = buildTrackingPayload({
       source: alertHospital,
-      isGlobal: true,
       myToken: tokenInput.trim(),
       notifyThreshold: threshold,
       alwaysOnNotifications: getAlwaysOnNotifications(),
-    };
+      scopeMode: 'all',
+    });
     onUpdateTracking(next);
     syncTrackingToServiceWorker(next);
     localStorage.setItem('mv_queue_notify_threshold', String(threshold));
@@ -243,6 +248,10 @@ export function MobileDashboard({
                 <div className="flex-1 min-w-0 dash-stack-tight">
                   <p className="font-bold truncate text-base leading-snug">
                     {trackingHospital.shortName}
+                    <span className="opacity-75 font-semibold text-sm">
+                      {' '}
+                      · {describeTrackingScope(tracking)}
+                    </span>
                   </p>
                   <p className="text-sm opacity-85 leading-relaxed">
                     Now serving{' '}
@@ -277,7 +286,7 @@ export function MobileDashboard({
         </div>
         <div className="dash-glass-card dash-card-pad dash-stack">
           <p className="dash-body">
-            Enter your token and get notified when your turn is near.
+            Enter your token to track the whole hospital, or open advanced settings to pick rooms or a category.
           </p>
 
           <div className="chip-scroll" role="group" aria-label="Select hospital">
