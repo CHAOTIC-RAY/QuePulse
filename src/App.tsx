@@ -21,7 +21,6 @@ import { useIsMobile } from './hooks/useMediaQuery';
 import { useMobileNavigation } from './hooks/useMobileNavigation';
 import { normalizeTracking } from './lib/trackingScope';
 import { getAlertIslandEnabled } from './lib/alertIsland';
-import { isNativeApp } from './lib/platform';
 
 export default function App() {
   const [source, setSource] = useState<SiteSource | null>(null);
