@@ -1,3 +1,4 @@
+import { parseQueueBeeService, parseHmhLab, parseUrhBoard, parseVitalCare, uniqueStableQueues } from './legacyQueues.js';
 import { PUBLIC_QUEUE_SOURCES, readIntegratedQueue } from './publicQueues.js';
 const SCRAPE_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -131,27 +132,7 @@ async function scrapeQueueBeeBranch(hospital, prefix) {
     throw new Error(data.message || `QueueBee scrape failed for ${hospital}`);
   }
 
-  const queues = [];
-  for (const dept of data.data) {
-    for (const svc of dept.dept_service_data || []) {
-      const token = svc.serv_current_serving;
-      if (!isActiveToken(token)) continue;
-      const isRoom = /room/i.test(svc.serv_label || svc.serv_name || '');
-      queues.push({
-        id: `${prefix}-${svc.serv_id}`,
-        name: svc.serv_label || svc.serv_name,
-        prefix: '',
-        currentNumber: String(token),
-        counterInfo: isRoom
-          ? `Room · ${dept.dept_label || 'Live'}`
-          : dept.dept_label || 'Live',
-        lastUpdated: new Date().toISOString(),
-      });
-    }
-  }
-
-  queues.sort((a, b) => a.name.localeCompare(b.name));
-  return queues;
+  return uniqueStableQueues(parseQueueBeeService(data.data, prefix));
 }
 
 async function scrapeHMH() {
@@ -169,23 +150,9 @@ async function scrapeHMH() {
     }
   }
 
+  if (!deptResp.ok || !labResp.ok) throw new Error('HMH queue feed unavailable');
   const labData = await labResp.json();
-  if (Array.isArray(labData?.queues)) {
-    for (const item of labData.queues) {
-      const token = item.currentToken || item.TokenNo;
-      if (!isActiveToken(token)) continue;
-      queues.push({
-        id: `hmh-lab-${item.RoomID || item.id || item.RoomLabel}`,
-        name: item.RoomLabel || item.name || 'Lab Service',
-        prefix: '',
-        currentNumber: String(token),
-        counterInfo: 'Diagnostics · Lab',
-        isPriority: false,
-        lastUpdated: new Date().toISOString(),
-      });
-    }
-  }
-  return queues;
+  return uniqueStableQueues([...queues, ...parseHmhLab(labData.queues)]);
 }
 
 async function scrapeADK() {
@@ -235,19 +202,8 @@ async function scrapeVitalCare() {
     body: JSON.stringify({}),
   });
 
-  const data = await resp.json();
-  if (!Array.isArray(data.d)) return [];
-
-  return data.d
-    .filter((item) => item.TokenNumber !== 0 && item.DocName !== 'CLOSED')
-    .map((item, i) => ({
-      id: `vc-${i}`,
-      name: item.DocName || 'Consultation',
-      prefix: '',
-      currentNumber: String(item.TokenNumber),
-      counterInfo: `Room ${item.RoomNumber} (${item.RoomFloor})`,
-      lastUpdated: new Date().toISOString(),
-    }));
+  if (!resp.ok) throw new Error('VitalCare queue feed unavailable');
+  return uniqueStableQueues(parseVitalCare(await resp.json()));
 }
 
 async function scrapeFAH() {
@@ -275,40 +231,7 @@ async function scrapeFAH() {
 async function scrapeURH() {
   const resp = await fetch('https://q.urh.gov.mv/', { headers: SCRAPE_HEADERS });
   if (!resp.ok) throw new Error('URH queue page unavailable');
-  const html = await resp.text();
-  const queues = [];
-
-  for (const block of html.match(/<div class="queue-card">[\s\S]*?<\/div>\s*<\/div>/g) || []) {
-    const name = block.match(/queue-service">\s*([^<]+)/)?.[1]?.trim();
-    const token = block.match(/queue-token">\s*([^<]+)/)?.[1]?.trim();
-    if (!name || !isActiveToken(token)) continue;
-    queues.push({
-      id: `urh-s-${queues.length}`,
-      name,
-      prefix: '',
-      currentNumber: token,
-      counterInfo: 'Service',
-      lastUpdated: new Date().toISOString(),
-    });
-  }
-
-  for (const block of html.match(/<div class="doctor-card">[\s\S]*?<\/div>\s*<\/div>/g) || []) {
-    const name = block.match(/doctor-name">\s*([^<]+)/)?.[1]?.trim();
-    const designation = block.match(/doctor-designation">\s*([^<]+)/)?.[1]?.trim();
-    const serving = block.match(/serving-pill[^>]*>\s*Serving:\s*([^<\s]+)/)?.[1]?.trim();
-    const roomLine = block.match(/margin-top:8px;">\s*([^<]+)/)?.[1]?.trim() || 'Consultation';
-    if (!name || !isActiveToken(serving)) continue;
-    queues.push({
-      id: `urh-d-${queues.length}`,
-      name,
-      prefix: '',
-      currentNumber: serving,
-      counterInfo: `${designation || 'Doctor'} · ${roomLine}`,
-      lastUpdated: new Date().toISOString(),
-    });
-  }
-
-  return queues;
+  return uniqueStableQueues(parseUrhBoard(await resp.text()));
 }
 
 async function scrapeShah() {

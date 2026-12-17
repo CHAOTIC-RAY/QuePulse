@@ -1,3 +1,4 @@
+import { isExactCallSource } from '../lib/tokenMatch';
 import { MoreFacilities } from './MoreFacilities';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -70,7 +71,7 @@ export function MobileDashboard({
   );
 
   const { queues: trackingQueues } = useQueuePolling(tracking?.source ?? null);
-  const { queues: featuredQueues, loading: featuredLoading } = useQueuePolling(featuredId, 12_000);
+  const { queues: featuredQueues, loading: featuredLoading, error: featuredError } = useQueuePolling(featuredId, 12_000);
 
   const servingQueue = useMemo(() => {
     if (!tracking) return null;
@@ -81,7 +82,7 @@ export function MobileDashboard({
 
   const { featuredQueue, featuredEta } = useMemo(() => {
     const { queues } = prepareQueuesForDisplay(featuredQueues);
-    const lead = queues[0] ?? null;
+    const lead = queues.find(q => /\d/.test(q.currentNumber)) ?? null;
     return {
       featuredQueue: lead,
       featuredEta: lead ? getRoomEtaText(lead.id) : null,
@@ -187,15 +188,15 @@ export function MobileDashboard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className={`grid gap-3 ${isExactCallSource(featuredId) || featuredError ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 <div className="dash-stat-pill">
                   <p className="dash-stat-label">Now serving</p>
-                  {featuredLoading ? (
+                  {featuredError ? <p className="dash-stat-value text-base">Feed unavailable</p> : featuredLoading ? (
                     <p className="dash-stat-value text-base">…</p>
                   ) : (
                     (() => {
                       const parts = getServingParts(featuredQueue);
-                      if (!parts) return <p className="dash-stat-value text-base">—</p>;
+                      if (!parts) return <p className="dash-stat-value text-base">No active tokens</p>;
                       return (
                         <p className="dash-stat-value-serving">
                           <span className="dash-stat-token">{parts.token}</span>
@@ -205,7 +206,7 @@ export function MobileDashboard({
                     })()
                   )}
                 </div>
-                <div className="dash-stat-pill">
+                {!isExactCallSource(featuredId) && !featuredError && <div className="dash-stat-pill">
                   <p className="dash-stat-label">Room ETA</p>
                   <p
                     className={
@@ -216,7 +217,7 @@ export function MobileDashboard({
                   >
                     {featuredLoading ? '…' : featuredEta ?? '—'}
                   </p>
-                </div>
+                </div>}
               </div>
 
               <span className="dash-hero-cta">

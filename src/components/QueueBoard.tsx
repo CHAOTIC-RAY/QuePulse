@@ -217,6 +217,10 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
 
   const normalizedTracking =
     tracking && tracking.source === source ? normalizeTracking(tracking) : null;
+  const priorRoomSelection = normalizedTracking?.scopeMode === 'rooms' && normalizedTracking.queueIds?.some(id =>
+    (/^(igmh|vilimale|dharumavantha)-[^:]+$/.test(id) || id === 'hmh-lab-undefined' ||
+      /^urh-[sd]-\d+$/.test(id) || /^vc-\d+$/.test(id))
+  );
   const activeTrackedQueue = normalizedTracking
     ? findTrackedQueue(normalizedTracking, queues)
     : null;
@@ -274,6 +278,12 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
         </button>
       </motion.div>
 
+      {priorRoomSelection && (
+        <p className="rounded-xl border border-amber-500/20 p-3 text-sm">
+          Counter IDs changed. Select your room again to resume alerts.
+        </p>
+      )}
+
       {error && (
         <div className="flex items-start gap-3 p-3 rounded-xl border border-amber-500/20 text-amber-700 dark:text-amber-400"
           style={{ background: 'rgba(249,168,37,0.1)' }}
@@ -310,7 +320,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
         </p>
       </div>
 
-      {filteredQueues.length === 0 ? (
+      {error ? null : filteredQueues.length === 0 ? (
         <div className="text-center py-16 px-4">
           <p className="text-[var(--muted)] text-sm">No active queues right now.</p>
           <p className="text-[var(--muted)] text-xs mt-1 opacity-70">
