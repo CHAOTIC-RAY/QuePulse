@@ -1,20 +1,7 @@
-import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
-import { Download, ExternalLink, Smartphone } from 'lucide-react';
+import { Smartphone } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { APK_DOWNLOAD_URL, GITHUB_RELEASES_URL } from '../config';
 
 export function DesktopSidebar() {
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
-
-  useEffect(() => {
-    QRCode.toDataURL(APK_DOWNLOAD_URL, {
-      width: 200,
-      margin: 2,
-      color: { dark: '#1A1028', light: '#FFFFFF' },
-    }).then(setQrDataUrl);
-  }, []);
-
   return (
     <aside className="hidden lg:flex lg:flex-col lg:w-72 xl:w-80 shrink-0 sticky top-[3.5rem] h-[calc(100dvh-3.5rem)] p-5 border-r border-[var(--border)]">
       <div className="mb-8">
@@ -27,32 +14,12 @@ export function DesktopSidebar() {
       <div className="liquid-glass rounded-2xl p-5 mb-5">
         <div className="flex items-center gap-2 mb-3">
           <Smartphone className="w-4 h-4 text-[var(--primary)]" />
-          <h2 className="text-sm font-bold">Get the Android app</h2>
+          <h2 className="text-sm font-bold">Android download paused</h2>
         </div>
-        <p className="text-xs text-[var(--muted)] mb-4 leading-relaxed">
-          Scan with your phone to download the APK, or open the release page on desktop.
+        <p className="text-xs text-[var(--muted)] leading-relaxed">
+          The current APK cannot update some existing installs. Keep your app installed to preserve saved
+          alerts, or use QuePulse in your browser while a compatible update is prepared.
         </p>
-        {qrDataUrl && (
-          <div className="flex justify-center mb-4">
-            <div className="p-3 rounded-xl border border-[var(--border)] bg-white/5">
-              <img src={qrDataUrl} alt="QR code to download QuePulse APK" className="w-[180px] h-[180px]" />
-            </div>
-          </div>
-        )}
-        <a
-          href={APK_DOWNLOAD_URL}
-          className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl brand-gradient text-white text-xs font-bold mb-2"
-        >
-          <Download className="w-4 h-4" /> Download APK
-        </a>
-        <a
-          href={GITHUB_RELEASES_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-1.5 w-full py-2 text-[10px] font-semibold text-[var(--muted)] hover:text-[var(--primary)]"
-        >
-          <ExternalLink className="w-3 h-3" /> All releases on GitHub
-        </a>
       </div>
 
       <div className="mt-auto pt-4 border-t border-[var(--border)] text-[10px] text-[var(--muted)] space-y-1.5">

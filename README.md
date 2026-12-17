@@ -54,7 +54,7 @@ QuePulse pulls real-time token numbers from hospital websites (no official APIs)
 - Safe-area padding for notched phones
 - Dark & light mode (system-aware + manual toggle)
 - PWA install banner on mobile web
-- Responsive desktop layout with sidebar + APK QR download
+- Responsive desktop layout with sidebar
 
 ### Hospital directory & emergency
 - One-tap **119** emergency call
@@ -63,10 +63,9 @@ QuePulse pulls real-time token numbers from hospital websites (no official APIs)
 
 ### Android APK
 - Capacitor 8 native Android app
-- GitHub Actions **release APK** build on every `main` push
-- [Download latest APK](https://github.com/CHAOTIC-RAY/QuePulse/releases/download/latest-apk/quepulse.apk)
-- Optional production signing via GitHub secrets
-- Desktop sidebar QR code for quick APK install
+- GitHub Actions builds an APK; public releases must pass update-signing verification
+- **Public Android download paused.** Keep your existing install and use the [web app](https://quepulse.chaoticstudio.workers.dev) if needed.
+- The original Android signing key is required for compatible updates
 
 ### Privacy & architecture
 - **No central patient database** — queue data scraped live from public hospital pages
@@ -177,7 +176,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Release APKs build automatically on GitHub Actions when changes are pushed to `main`.
 
-- **Download:** [latest-apk/quepulse.apk](https://github.com/CHAOTIC-RAY/QuePulse/releases/download/latest-apk/quepulse.apk)
+- **Public download:** paused until a compatible update is verified.
 - **CI artifact:** Actions → Build Android APK → `quepulse-release-apk`
 
 ### Production signing (optional)
