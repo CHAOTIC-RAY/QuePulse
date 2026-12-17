@@ -1,3 +1,4 @@
+import { PUBLIC_QUEUE_SOURCES, readPublicQueue } from './publicQueues.js';
 const SCRAPE_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
   Accept: 'application/json, text/plain, */*',
@@ -411,6 +412,16 @@ const SCRAPERS = {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const publicQueue = /^\/api\/public-queue\/([a-z]+)$/.exec(url.pathname)?.[1];
+    if (publicQueue && Object.hasOwn(PUBLIC_QUEUE_SOURCES, publicQueue)) {
+      const headers = { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
+      try {
+        return Response.json(await readPublicQueue(publicQueue), { headers });
+      } catch {
+        return Response.json({ error: 'Queue unavailable' }, { status: 502, headers });
+      }
+    }
 
     if (url.pathname.startsWith('/api/')) {
       const scraper = SCRAPERS[url.pathname];

@@ -1,3 +1,4 @@
+import { MoreFacilities } from './MoreFacilities';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -363,7 +364,7 @@ export function MobileDashboard({
       <section className="dash-section" aria-labelledby="all-hospitals-heading">
         <div className="dash-section-header flex items-center justify-between gap-3">
           <h2 id="all-hospitals-heading" className="dash-section-title">
-            All hospitals
+            Hospitals with turn alerts
           </h2>
           <span className="text-xs font-semibold text-[var(--muted)] leading-relaxed shrink-0">
             {otherHospitals.length + 1} total
@@ -407,6 +408,7 @@ export function MobileDashboard({
           ))}
         </div>
       </section>
+      <MoreFacilities />
     </div>
   );
 }

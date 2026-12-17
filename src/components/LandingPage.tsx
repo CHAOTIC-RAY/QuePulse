@@ -1,3 +1,4 @@
+import { MoreFacilities } from './MoreFacilities';
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Phone } from 'lucide-react';
@@ -57,7 +58,7 @@ export function LandingPage({
 
       {isMobile && (
         <header className="dash-top dash-header">
-          <h1 className="dash-section-title text-lg">All hospitals</h1>
+          <h1 className="dash-section-title text-lg">Hospitals &amp; clinics</h1>
         </header>
       )}
 
@@ -102,6 +103,8 @@ export function LandingPage({
           </div>
         ))}
       </div>
+
+      <MoreFacilities region={region} />
 
       <div className="grid grid-cols-2 gap-2.5 pb-2 max-w-md lg:max-w-xs">
         <a

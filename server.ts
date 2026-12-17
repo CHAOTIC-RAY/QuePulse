@@ -1,3 +1,4 @@
+import { PUBLIC_QUEUE_SOURCES, readPublicQueue } from './publicQueues.js';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -483,6 +484,19 @@ async function startServer() {
     } catch (error) {
       console.error('ASMH scrape error:', error);
       res.status(500).json({ error: 'Failed to scrape ASMH queues' });
+    }
+  });
+
+  app.get('/api/public-queue/:facility', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!Object.hasOwn(PUBLIC_QUEUE_SOURCES, req.params.facility)) {
+      res.status(404).json({ error: 'Unknown queue' });
+      return;
+    }
+    try {
+      res.json(await readPublicQueue(req.params.facility));
+    } catch {
+      res.status(502).json({ error: 'Queue unavailable' });
     }
   });
 
