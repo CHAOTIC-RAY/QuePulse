@@ -32,7 +32,7 @@ export function BrandLogo({
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <img
-        src="/icons/logo-transparent.png"
+        src={plain ? "/icons/logo-mono.svg" : "/icons/logo-mark.svg"}
         alt=""
         className={`${logoSizes[size]} object-contain shrink-0 ${
           plain ? 'brand-logo-plain' : muted ? 'brand-logo-muted' : ''

@@ -114,7 +114,7 @@ export function MobileDashboard({
   return (
     <div className="mobile-dash pb-2">
       <header className="dash-top dash-header flex items-center justify-between gap-3">
-        <BrandLogo size="mobile" variant="plain" />
+        <BrandLogo size="mobile" />
         <div className="flex items-center gap-2">
           <button
             type="button"

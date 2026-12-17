@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#FAF7FF"/>
-  <circle cx="256" cy="232" r="118" stroke="#F9A825" stroke-width="22" fill="none"/>
-  <circle cx="256" cy="232" r="92" stroke="#7B4397" stroke-width="18" fill="none"/>
-  <path d="M256 324 L256 392 L288 360 L320 408 L352 352 L384 392" stroke="#7B4397" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0.5 3.5 160 160" role="img" aria-labelledby="title">
+  <title id="title">QuePulse symbol</title>
+  <path id="upper-left" fill="#FFFFFF" d="M13 60 H45 C48 60 50 58.5 51.5 54.5 L66 16 H76 L60 59 C57 66.5 53.5 70 45 70 H13 Z"/>
+  <path id="upper-right" fill="#FFFFFF" d="M94 16 H104 V62 C107.7 60.5 111.7 60 117 60 H148 V70 H117 C108.5 70 101.5 72 95 76 Z"/>
+  <path id="pulse" fill="#FFFFFF" d="M13 79 H42 C56 79 66 73.5 71.5 55.5 L82 25 L89 93 C96.5 84 105.8 79 117 79 H148 V89 H117 C105 89 98.2 94 94.5 104 L83 134 L76.5 68.5 C69.8 81.5 58.5 89 42 89 H13 Z"/>
+  <path id="lower-left" fill="#FFFFFF" d="M13 97.5 H42 C53.5 97.5 63.5 94 71 88 L72 101 C63.2 105.3 54.2 107.5 42 107.5 H13 Z"/>
+  <path id="lower-stem" fill="#FFFFFF" d="M57 115 C60.8 114 64.1 112.7 67 111.2 V151 H57 Z"/>
+  <path id="lower-right" fill="#FFFFFF" d="M86 151 L101.5 107.8 C104.4 100 107.7 97.5 117 97.5 H148 V107.5 H117 C113.7 107.5 111.6 109.8 110.3 113.5 L96.5 151 Z"/>
 </svg>

@@ -1,20 +1,20 @@
 import sharp from 'sharp';
-import { existsSync, mkdirSync, readFileSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
 const dir = join(process.cwd(), 'public/icons');
 const androidRes = join(process.cwd(), 'android/app/src/main/res');
 mkdirSync(dir, { recursive: true });
 
-const sourcePath = join(dir, 'logo-source.png');
+const sourcePath = join(dir, 'logo-mark.svg');
 if (!existsSync(sourcePath)) {
-  console.error('Missing public/icons/logo-source.png — add your transparent logo PNG first.');
+  console.error('Missing public/icons/logo-mark.svg — add the vector logo first.');
   process.exit(1);
 }
 
-/** Trim and normalize the source transparent PNG */
+/** Rasterize the vector at high resolution for all platform sizes */
 async function getLogoBuffer() {
-  return sharp(sourcePath).trim({ threshold: 10 }).ensureAlpha().png().toBuffer();
+  return sharp(sourcePath, { density: 576 }).trim({ threshold: 10 }).ensureAlpha().png().toBuffer();
 }
 
 /** Transparent logo for in-app UI (header, sidebar) */
@@ -138,9 +138,10 @@ async function writeNotificationIcon(logo) {
 
 const logo = await getLogoBuffer();
 
+await sharp(sourcePath, { density: 576 }).resize(1080, 1080).png().toFile(join(dir, 'logo-source.png'));
 await writeTransparentLogo(logo);
 await writeAppIcons(logo);
 await writeAndroidIcons(logo);
 await writeNotificationIcon(logo);
 
-console.log('Icons generated from public/icons/logo-source.png');
+console.log('Icons generated from public/icons/logo-mark.svg');

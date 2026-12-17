@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
           'icons/icon-192.png',
           'icons/icon-512.png',
           'icons/logo-mark.svg',
+          'icons/logo-mono.svg',
         ],
         manifest: {
           name: 'QuePulse - Hospital Queue Tracker',
