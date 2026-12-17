@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 import { apiUrl } from './lib/apiBase';
+import { isExactCallSource, isExactTokenMatch } from './lib/tokenMatch';
 
 declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -36,6 +37,10 @@ const API_PATHS: Record<string, string> = {
   fah: '/api/fah/queues',
   shah: '/api/shah/queues',
   asmh: '/api/asmh/queues',
+  caretrust: '/api/public-queue/caretrust',
+  aaah: '/api/public-queue/aaah',
+  krh: '/api/public-queue/krh',
+  noonu: '/api/public-queue/noonu',
 };
 
 const TRACKING_CACHE = 'quepulse-tracking-v1';
@@ -141,6 +146,7 @@ async function restoreTracking(): Promise<TrackingPayload | null> {
 async function pollQueues() {
   if (!tracking) return;
   const n = normalizeScope(tracking);
+  if (isExactCallSource(n.source) && (n.scopeMode !== 'rooms' || !n.queueIds?.length)) return;
   const path = API_PATHS[n.source];
   if (!path) return;
 
@@ -161,10 +167,10 @@ async function pollQueues() {
 
     for (const q of queues) {
       if (!queueInScope(n, q)) continue;
+      const exact = isExactCallSource(n.source);
       const current = parseToken(q.currentNumber);
-      if (current === null) continue;
-      const diff = target - current;
-      if (diff < 0 || diff > n.notifyThreshold) continue;
+      if (exact ? !isExactTokenMatch(n.myToken, q.currentNumber)
+        : current === null || target - current < 0 || target - current > n.notifyThreshold) continue;
 
       const alertId = `${scopeKey}-${q.id}-${q.currentNumber}`;
       if (alertId === lastAlertId) continue;
@@ -172,7 +178,7 @@ async function pollQueues() {
 
       const multiRoom = n.scopeMode !== 'rooms' || (n.queueIds?.length ?? 0) !== 1;
       await self.registration.showNotification(
-        multiRoom ? `Token near — ${q.name}` : 'Your turn is near!',
+        exact ? 'Your token is being called' : multiRoom ? `Token near — ${q.name}` : 'Your turn is near!',
         {
           body: buildAlertBody(n.myToken, q),
           icon: '/icons/icon-192.png',

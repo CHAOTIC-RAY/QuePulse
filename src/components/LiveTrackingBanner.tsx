@@ -1,3 +1,4 @@
+import { isExactCallSource } from '../lib/tokenMatch';
 import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Clock, Activity, Users } from 'lucide-react';
@@ -27,7 +28,7 @@ export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
     const current = parseInt(matchedQueue.currentNumber.replace(/\D/g, ''), 10);
     const target = parseInt(normalized.myToken.replace(/\D/g, ''), 10);
     const left =
-      !Number.isNaN(current) && !Number.isNaN(target) ? Math.max(target - current, 0) : null;
+      !isExactCallSource(normalized.source) && !Number.isNaN(current) && !Number.isNaN(target) ? Math.max(target - current, 0) : null;
 
     return {
       queue: matchedQueue,
@@ -87,7 +88,7 @@ export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
            </div>
         </div>
 
-        <div className="flex flex-row md:flex-col gap-4 md:gap-2 w-full md:w-auto">
+        {!isExactCallSource(normalized.source) && <div className="flex flex-row md:flex-col gap-4 md:gap-2 w-full md:w-auto">
           <div className="flex items-center gap-3 bg-black/20 p-3 rounded-2xl flex-1 md:flex-none backdrop-blur-sm">
              <Users className="w-5 h-5 text-indigo-200" />
              <div>
@@ -103,7 +104,7 @@ export function LiveTrackingBanner({ tracking }: LiveTrackingBannerProps) {
                <p className="text-lg font-black leading-none tracking-tight">{etaText}</p>
              </div>
           </div>
-        </div>
+        </div>}
       </div>
     </motion.div>
   );

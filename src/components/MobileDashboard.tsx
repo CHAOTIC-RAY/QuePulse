@@ -364,7 +364,7 @@ export function MobileDashboard({
       <section className="dash-section" aria-labelledby="all-hospitals-heading">
         <div className="dash-section-header flex items-center justify-between gap-3">
           <h2 id="all-hospitals-heading" className="dash-section-title">
-            Hospitals with turn alerts
+            All hospitals
           </h2>
           <span className="text-xs font-semibold text-[var(--muted)] leading-relaxed shrink-0">
             {otherHospitals.length + 1} total

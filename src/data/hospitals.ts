@@ -155,6 +155,30 @@ export const HOSPITALS: HospitalConfig[] = [
     live: true,
     tagline: 'Southern atolls',
   },
+  {
+    id: 'caretrust', name: 'Care Trust', shortName: 'Care Trust', location: 'Hulhumalé',
+    region: 'greater-malé', logo: '/hospitals/network-mark.svg',
+    accent: '#7EBDB8', accentMuted: 'rgba(126,189,184,0.22)', live: true,
+    tagline: 'Live board · exact-token alerts',
+  },
+  {
+    id: 'aaah', name: 'Alif Alif Atoll Hospital', shortName: 'AAAH', location: 'Rasdhoo, Alif Alif',
+    region: 'atoll', logo: '/hospitals/network-mark.svg',
+    accent: '#7EBDB8', accentMuted: 'rgba(126,189,184,0.22)', live: true,
+    tagline: 'Live board · exact-token alerts',
+  },
+  {
+    id: 'krh', name: 'Kulhudhuffushi Regional Hospital', shortName: 'KRH', location: 'Kulhudhuffushi',
+    region: 'north', logo: '/hospitals/network-mark.svg',
+    accent: '#7EBDB8', accentMuted: 'rgba(126,189,184,0.22)', live: true,
+    tagline: 'Live board · exact-token alerts',
+  },
+  {
+    id: 'noonu', name: 'Noonu Atoll Hospital', shortName: 'Noonu Hospital', location: 'Manadhoo, Noonu',
+    region: 'north', logo: '/hospitals/network-mark.svg',
+    accent: '#7EBDB8', accentMuted: 'rgba(126,189,184,0.22)', live: true,
+    tagline: 'Live board · exact-token alerts',
+  },
 ];
 
 export const HOSPITAL_MAP = Object.fromEntries(HOSPITALS.map((h) => [h.id, h])) as Record<

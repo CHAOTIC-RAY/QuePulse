@@ -25,7 +25,11 @@ export type SiteSource =
   | 'urh'
   | 'fah'
   | 'shah'
-  | 'asmh';
+  | 'asmh'
+  | 'caretrust'
+  | 'aaah'
+  | 'krh'
+  | 'noonu';
 
 /** How narrowly alerts are scoped within the selected hospital. */
 export type TrackingScopeMode = 'all' | 'rooms' | 'category';

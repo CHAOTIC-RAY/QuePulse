@@ -1,3 +1,4 @@
+import { isExactCallSource } from '../lib/tokenMatch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { App } from '@capacitor/app';
 import type { Queue, SiteSource } from '../types';
@@ -25,6 +26,7 @@ export function useQueuePolling(source: SiteSource | null, intervalMs = DEFAULT_
     } catch (e) {
       if (seq !== seqRef.current) return;
       console.error('Queue fetch error', e);
+      if (isExactCallSource(source)) setQueues([]);
       setError('Could not load live queues. Pull to refresh or try again.');
     } finally {
       if (seq === seqRef.current) setLoading(false);

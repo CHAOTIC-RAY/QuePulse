@@ -11,7 +11,7 @@ QuePulse pulls real-time token numbers from hospital websites (no official APIs)
 ## Features
 
 ### Live queue tracking
-- Real-time token numbers from **10 hospitals** across Malé, Greater Malé, and the atolls
+- Real-time token numbers from **14 hospitals and clinics** across Malé, Greater Malé, and the atolls
 - Auto-refresh every **12 seconds** on queue boards
 - Live status indicators on hospital cards and counters
 - Search counters, rooms, doctors, and token numbers
@@ -92,8 +92,7 @@ QuePulse pulls real-time token numbers from hospital websites (no official APIs)
 
 ### More hospitals and clinics
 
-- **Now serving:** Care Trust (Hulhumalé), Alif Alif Atoll Hospital (Rasdhoo), and Kulhudhuffushi Regional Hospital. These views refresh when open and show only public room labels and current tokens, without turn alerts or wait estimates.
-- **Official queue link:** Noonu Atoll Hospital (Manadhoo).
+- **Now serving:** Care Trust (Hulhumalé), Alif Alif Atoll Hospital (Rasdhoo), Kulhudhuffushi Regional Hospital, and Noonu Atoll Hospital (Manadhoo). These queues open in QuePulse and support exact-token alerts for chosen rooms. Early turn estimates are not inferred from these providers’ token formats.
 - **Appointment links:** Tree Top Hospital, Tree Top Clinic Malé, Medica, Addu Equatorial Hospital, and IMDC.
 
 Run `node --test scripts/public-queues.test.mjs` for the public queue adapter and Worker tests.

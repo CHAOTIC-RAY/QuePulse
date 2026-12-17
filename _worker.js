@@ -1,4 +1,4 @@
-import { PUBLIC_QUEUE_SOURCES, readPublicQueue } from './publicQueues.js';
+import { PUBLIC_QUEUE_SOURCES, readIntegratedQueue } from './publicQueues.js';
 const SCRAPE_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
   Accept: 'application/json, text/plain, */*',
@@ -417,7 +417,7 @@ export default {
     if (publicQueue && Object.hasOwn(PUBLIC_QUEUE_SOURCES, publicQueue)) {
       const headers = { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
       try {
-        return Response.json(await readPublicQueue(publicQueue), { headers });
+        return Response.json(await readIntegratedQueue(publicQueue), { headers });
       } catch {
         return Response.json({ error: 'Queue unavailable' }, { status: 502, headers });
       }
@@ -452,6 +452,10 @@ export default {
       { paths: ['/fah'], hospital: 'fah' },
       { paths: ['/shah'], hospital: 'shah' },
       { paths: ['/asmh'], hospital: 'asmh' },
+      { paths: ['/caretrust'], hospital: 'caretrust' },
+      { paths: ['/aaah'], hospital: 'aaah' },
+      { paths: ['/krh'], hospital: 'krh' },
+      { paths: ['/noonu'], hospital: 'noonu' },
     ];
 
     for (const { paths, hospital } of redirects) {

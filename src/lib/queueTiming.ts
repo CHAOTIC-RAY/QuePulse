@@ -1,3 +1,4 @@
+import { isExactCallSource, isExactTokenMatch } from './tokenMatch';
 import type { Queue } from '../types';
 
 const HISTORY_KEY = 'mv_queue_history';
@@ -189,7 +190,7 @@ export function enrichQueuesWithPriority(
   return queues.map((queue) => {
     const entries = tokenHistory[queue.id] || [];
     const prevToken = entries[1];
-    const jumped = prevToken ? detectPriorityJump(prevToken, queue.currentNumber) : false;
+    const jumped = prevToken && !exactRoom(queue.id) ? detectPriorityJump(prevToken, queue.currentNumber) : false;
     return {
       ...queue,
       isPriority: Boolean(queue.isPriority || jumped),
@@ -206,13 +207,17 @@ export function formatEtaDuration(ms: number): string {
   return rem > 0 ? `~${hours}h ${rem}m` : `~${hours}h`;
 }
 
+const exactRoom = (id: string) => isExactCallSource(id.split('-', 1)[0]);
+
 export function getRoomEtaText(queueId: string): string {
+  if (exactRoom(queueId)) return 'Unavailable';
   const avg = getAvgMsPerPatient(queueId);
   if (!avg) return 'Analyzing…';
   return `${formatEtaDuration(avg)}/token`;
 }
 
 export function getWaitEtaText(queueId: string, targetToken: string, currentToken: string): string {
+  if (exactRoom(queueId)) return isExactTokenMatch(targetToken, currentToken) ? 'Your turn' : 'Unavailable';
   const current = parseTokenNumber(currentToken);
   const target = parseTokenNumber(targetToken);
   if (current === null || target === null) return 'Analyzing…';

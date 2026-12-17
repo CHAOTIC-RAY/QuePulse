@@ -1,3 +1,4 @@
+import { isExactCallSource } from '../lib/tokenMatch';
 import { useState, useEffect, useRef } from 'react';
 import {
   Bell,
@@ -51,6 +52,7 @@ interface QueueBoardProps {
 
 export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: QueueBoardProps) {
   const hospital = HOSPITAL_MAP[source];
+  const exactCall = isExactCallSource(source);
   const { queues: rawQueues, loading, error, refresh } = useQueuePolling(source);
   const [queues, setQueues] = useState<Queue[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -456,7 +458,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
               <div className="flex gap-2">
                 <input
                   type="text"
-                  inputMode="numeric"
+                  inputMode={exactCall ? "text" : "numeric"}
                   value={multiToken}
                   onChange={(e) => setMultiToken(e.target.value)}
                   placeholder="Your token #"
@@ -496,7 +498,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                 <p className="font-bold text-sm truncate">{activeTrackedQueue.name}</p>
                 <p className="text-xs">
                   Now: <span className="font-black tabular-nums">{activeTrackedQueue.currentNumber}</span>
-                  {normalizedTracking.myToken && (
+                  {!exactCall && normalizedTracking.myToken && (
                     <span className="opacity-80">
                       {' '}
                       · ETA{' '}
@@ -617,7 +619,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                     <label className="text-xs font-bold text-[var(--muted)] uppercase tracking-wide">Your token</label>
                     <input
                       type="text"
-                      inputMode="numeric"
+                      inputMode={exactCall ? "text" : "numeric"}
                       value={setupToken}
                       onChange={(e) => setSetupToken(e.target.value)}
                       placeholder="e.g. 142"
@@ -625,7 +627,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                       className="w-full mt-1.5 px-4 py-3 rounded-xl border border-[var(--border)] bg-transparent font-bold text-lg tabular-nums"
                     />
                   </div>
-                  <div>
+                  {exactCall ? <p className="text-sm text-[var(--muted)]">An alert appears when your full token is called. Enter any letters and leading zeros.</p> : <div>
                     <label className="text-xs font-bold text-[var(--muted)] uppercase tracking-wide">Alert when</label>
                     <div className="grid grid-cols-4 gap-2 mt-1.5">
                       {[1, 2, 3, 5].map((val) => (
@@ -644,7 +646,7 @@ export function QueueBoard({ source, tracking, onUpdateTracking, onBack }: Queue
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>}
                   <div className="flex gap-2">
                     <button
                       type="button"

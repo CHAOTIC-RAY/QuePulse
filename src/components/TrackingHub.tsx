@@ -1,3 +1,4 @@
+import { isExactCallSource } from '../lib/tokenMatch';
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -84,6 +85,9 @@ export function TrackingHub({
 
   const normalized = tracking ? normalizeTracking(tracking) : null;
   const showForm = !normalized || editing;
+  useEffect(() => {
+    if (isExactCallSource(selectedSource)) setScopeMode('rooms');
+  }, [selectedSource, scopeMode]);
 
   useEffect(() => {
     if (currentSource) setSelectedSource(currentSource);
@@ -201,6 +205,11 @@ export function TrackingHub({
   };
 
   const handleSave = async () => {
+    if (isExactCallSource(selectedSource) && scopeMode !== 'rooms') {
+      flash('Choose the room shown on your ticket.', 'error');
+      setScopeMode('rooms');
+      return;
+    }
     if (!tokenInput.trim()) {
       flash('Enter your token number.', 'error');
       return;
@@ -398,7 +407,7 @@ export function TrackingHub({
                     {' · '}
                     {describeTrackingScope(normalized)}
                     {' · '}
-                    {normalized.notifyThreshold} away
+                    {isExactCallSource(normalized.source) ? 'When called' : `${normalized.notifyThreshold} away`}
                   </p>
                   <button
                     onClick={runTest}
@@ -465,7 +474,7 @@ export function TrackingHub({
                     </div>
                     <input
                       type="text"
-                      inputMode="numeric"
+                      inputMode={isExactCallSource(selectedSource) ? "text" : "numeric"}
                       placeholder="Your token #"
                       value={tokenInput}
                       onChange={(e) => setTokenInput(e.target.value)}
@@ -479,7 +488,7 @@ export function TrackingHub({
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 mb-3">
-                      {scopeTabs.map(({ id, label, icon: Icon }) => (
+                      {scopeTabs.filter(tab => !isExactCallSource(selectedSource) || tab.id === 'rooms').map(({ id, label, icon: Icon }) => (
                         <button
                           key={id}
                           type="button"
@@ -590,7 +599,7 @@ export function TrackingHub({
                     )}
                   </div>
 
-                  <div
+                  {isExactCallSource(selectedSource) ? <p className="text-sm text-[var(--muted)]">Enter your full token. Alerts trigger when it is called.</p> : <div
                     className="p-4 rounded-2xl border border-[var(--border)]"
                     style={{ background: 'var(--surface)' }}
                   >
@@ -621,7 +630,7 @@ export function TrackingHub({
                     <p className="text-[10px] text-[var(--muted)] mt-2">
                       Notify when your token is this many numbers away
                     </p>
-                  </div>
+                  </div>}
 
                   {onOpenSettings && (
                     <button

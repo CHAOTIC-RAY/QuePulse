@@ -14,9 +14,9 @@ async function fetchQueues(path: string): Promise<Queue[]> {
     : base;
   const response = await fetch(url, { cache: 'no-store' });
   const data = await response.json();
+  if (!response.ok) throw new Error(data?.error || `Request failed: ${response.status}`);
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.queues)) return data.queues;
-  if (!response.ok) throw new Error(data?.error || `Request failed: ${response.status}`);
   return [];
 }
 
@@ -44,6 +44,10 @@ export const queueService = {
       fah: this.getExternalFAHQueues,
       shah: this.getExternalShahQueues,
       asmh: this.getExternalASMHQueues,
+      caretrust: () => fetchQueues('/api/public-queue/caretrust'),
+      aaah: () => fetchQueues('/api/public-queue/aaah'),
+      krh: () => fetchQueues('/api/public-queue/krh'),
+      noonu: () => fetchQueues('/api/public-queue/noonu'),
     };
     return map[source]();
   },

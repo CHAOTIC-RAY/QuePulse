@@ -1,3 +1,4 @@
+import { isExactCallSource, isExactTokenMatch } from './tokenMatch';
 import type { Queue, UserTracking } from '../types';
 import { extractRoomLabel } from './queueDisplay';
 import { getWaitEtaText, parseTokenNumber } from './queueTiming';
@@ -20,6 +21,7 @@ export function findTrackedQueue(tracking: UserTracking, queues: Queue[]): Queue
     return scoped.find((q) => q.id === n.queueIds![0]) ?? null;
   }
 
+  if (isExactCallSource(n.source)) return scoped.find(q => isExactTokenMatch(n.myToken, q.currentNumber)) ?? scoped[0] ?? null;
   const target = parseTokenNumber(n.myToken);
   if (target === null) return scoped[0] ?? null;
 
@@ -43,9 +45,10 @@ export function buildTrackingStatus(tracking: UserTracking, queue: Queue): Track
   const n = normalizeTracking(tracking);
   const target = parseTokenNumber(n.myToken);
   const current = parseTokenNumber(queue.currentNumber);
-  const tokensLeft =
+  const exact = isExactCallSource(n.source);
+  const tokensLeft = exact ? (isExactTokenMatch(n.myToken, queue.currentNumber) ? 0 : null) :
     target !== null && current !== null ? Math.max(0, target - current) : null;
-  const eta = getWaitEtaText(queue.id, n.myToken, queue.currentNumber);
+  const eta = exact ? 'Unavailable' : getWaitEtaText(queue.id, n.myToken, queue.currentNumber);
   const room = extractRoomLabel(queue);
 
   const title = `QuePulse · Token ${n.myToken}`;
@@ -57,7 +60,7 @@ export function buildTrackingStatus(tracking: UserTracking, queue: Queue): Track
     const ahead = tokensLeft === 1 ? '1 ahead' : `${tokensLeft} ahead`;
     body = `Now ${queue.currentNumber} · ${room} · ${ahead} · ETA ${eta}`;
   } else {
-    body = `Now ${queue.currentNumber} · ${room} · ETA ${eta}`;
+    body = exact ? `Now serving ${queue.currentNumber} · ${room}` : `Now ${queue.currentNumber} · ${room} · ETA ${eta}`;
   }
 
   return {

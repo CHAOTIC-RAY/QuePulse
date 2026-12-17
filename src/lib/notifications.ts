@@ -1,3 +1,4 @@
+import { isExactCallSource, isExactTokenMatch } from './tokenMatch';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { UserTracking, SiteSource, Queue } from '../types';
 import { apiUrl } from './apiBase';
@@ -331,6 +332,7 @@ export function checkTrackingAlert(
   lastAlertId: string | null
 ): { shouldAlert: boolean; alertId: string; title: string; body: string; queueName?: string } | null {
   const n = normalizeTracking(tracking);
+  if (isExactCallSource(n.source) && (n.scopeMode !== 'rooms' || !n.queueIds?.length)) return null;
   const target = parseTokenNumber(n.myToken);
   if (target === null) return null;
 
@@ -343,17 +345,17 @@ export function checkTrackingAlert(
 
   const evaluate = (q: Queue) => {
     if (!queueMatchesTrackingScope(n, q)) return null;
+    const exact = isExactCallSource(n.source);
     const current = parseTokenNumber(q.currentNumber);
-    if (current === null) return null;
-    const diff = target - current;
-    if (diff < 0 || diff > n.notifyThreshold) return null;
+    if (exact ? !isExactTokenMatch(n.myToken, q.currentNumber)
+      : current === null || target - current < 0 || target - current > n.notifyThreshold) return null;
     const alertId = `${scopeKey}-${q.id}-${q.currentNumber}`;
     if (alertId === lastAlertId) return null;
     const multiRoom = n.scopeMode !== 'rooms' || (n.queueIds?.length ?? 0) !== 1;
     return {
       shouldAlert: true,
       alertId,
-      title: multiRoom ? `Token near — ${extractRoomLabel(q)}` : 'Your turn is near!',
+      title: exact ? 'Your token is being called' : multiRoom ? `Token near — ${extractRoomLabel(q)}` : 'Your turn is near!',
       body: buildAlertBody(n, q),
       queueName: q.name,
     };
@@ -377,6 +379,10 @@ const HOSPITAL_API_PATHS: Record<SiteSource, string> = {
   fah: '/api/fah/queues',
   shah: '/api/shah/queues',
   asmh: '/api/asmh/queues',
+  caretrust: '/api/public-queue/caretrust',
+  aaah: '/api/public-queue/aaah',
+  krh: '/api/public-queue/krh',
+  noonu: '/api/public-queue/noonu',
 };
 
 export function getHospitalApiUrl(source: SiteSource): string {

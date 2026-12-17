@@ -1,4 +1,4 @@
-import { PUBLIC_QUEUE_SOURCES, readPublicQueue } from './publicQueues.js';
+import { PUBLIC_QUEUE_SOURCES, readIntegratedQueue } from './publicQueues.js';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -494,7 +494,7 @@ async function startServer() {
       return;
     }
     try {
-      res.json(await readPublicQueue(req.params.facility));
+      res.json(await readIntegratedQueue(req.params.facility));
     } catch {
       res.status(502).json({ error: 'Queue unavailable' });
     }
